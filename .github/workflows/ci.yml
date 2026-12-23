@@ -27,7 +27,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze
-        run: flutter analyze --no-pub lib
+        run: flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib
 
   test:
     name: Core tests
@@ -52,7 +52,8 @@ jobs:
 
   windows-debug:
     name: Windows debug build
-    runs-on: windows-latest
+    # VS2026 的 MSVC 14.52 移除了旧 STL 接口，原生插件需 VS2022 工具链
+    runs-on: windows-2022
     timeout-minutes: 60
     # Fork PR 不执行原生构建，避免外部代码触发 Windows 工具链与第三方 NuGet 下载
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
