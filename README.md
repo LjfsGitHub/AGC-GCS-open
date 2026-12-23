@@ -8,9 +8,17 @@ AGC 无人机地面站客户端，基于 Flutter，支持 MAVLink / INAV / ArduP
 
 ![首页界面](screenshots/home.png)
 
-设置页：
+论坛：
 
-![设置界面](screenshots/main-window.png)
+![论坛界面](screenshots/forum.png)
+
+工具：
+
+![工具界面](screenshots/tools.png)
+
+设置：
+
+![设置界面](screenshots/settings.png)
 
 ## 目录概览
 
