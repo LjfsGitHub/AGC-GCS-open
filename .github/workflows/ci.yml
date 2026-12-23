@@ -102,6 +102,10 @@ jobs:
         run: flutter pub get
       - name: Build Linux release
         run: flutter build linux --release
+        # runner 新版 clang 对 nlohmann/json 旧字面运算符写法报
+        # -Wdeprecated-literal-operator，插件被 apply_standard_settings 加了 -Werror
+        env:
+          CXXFLAGS: -Wno-deprecated-literal-operator
       - name: Build AppImage
         run: bash scripts/build_appimage.sh
       - name: Upload Linux artifacts
@@ -130,6 +134,9 @@ jobs:
         run: flutter pub get
       - name: Build macOS release
         run: flutter build macos --release
+        # 同 Linux：新版 Apple Clang 对 nlohmann/json 旧写法的 -Werror 警告
+        env:
+          CXXFLAGS: -Wno-deprecated-literal-operator
       - name: Upload macOS artifact
         uses: actions/upload-artifact@v4
         with:
