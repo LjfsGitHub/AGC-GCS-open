@@ -4548,7 +4548,7 @@ class _FailsafeSettingsState extends State<FailsafeSettings> {
                                       } else {
                                         if (_failsafeLocalParameters != null) {
                                           _updateFailsafeLocalParameter(
-                                              rtlOptionsKey, currentRtlOptions);
+                                              rtlOptionsKey!, currentRtlOptions);
                                         }
                                       }
                                     } else {
@@ -4654,7 +4654,7 @@ class _FailsafeSettingsState extends State<FailsafeSettings> {
                                       } else {
                                         if (_failsafeLocalParameters != null) {
                                           _updateFailsafeLocalParameter(
-                                              rtlOptionsKey, currentRtlOptions);
+                                              rtlOptionsKey!, currentRtlOptions);
                                         }
                                       }
                                     } else {
