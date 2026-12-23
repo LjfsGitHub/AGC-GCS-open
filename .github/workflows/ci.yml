@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Flutter analyze
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-pub lib
+
+  test:
+    name: Core tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Run core tests
+        run: |
+          flutter test --no-pub \
+            test/connection_device_assets_test.dart \
+            test/bluetooth_device_filter_test.dart \
+            test/mavlink_payload_decoder_test.dart \
+            test/msp_frame_test.dart \
+            test/protocol_parse_isolate_probe_test.dart
+
+  windows-debug:
+    name: Windows debug build
+    runs-on: windows-latest
+    timeout-minutes: 60
+    # Fork PR 不执行原生构建，避免外部代码触发 Windows 工具链与第三方 NuGet 下载
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Prepare nuget.exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path tools | Out-Null
+          Invoke-WebRequest -Uri "https://dist.nuget.org/win-x86-commandline/latest/nuget.exe" -OutFile "tools/nuget.exe"
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build Windows debug
+        run: flutter build windows --debug
+      - name: Upload debug artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: agc-windows-debug-${{ github.run_number }}
+          path: build/windows/x64/runner/Debug
+          if-no-files-found: error
+          retention-days: 7
