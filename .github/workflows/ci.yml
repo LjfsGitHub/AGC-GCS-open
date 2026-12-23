@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.9'
+          flutter-version: '3.50.4'
           cache: true
       - name: Install dependencies
         run: flutter pub get
@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.9'
+          flutter-version: '3.50.4'
           cache: true
       - name: Install dependencies
         run: flutter pub get
@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.9'
+          flutter-version: '3.50.4'
           cache: true
       - name: Prepare nuget.exe
         shell: pwsh
@@ -77,5 +77,74 @@ jobs:
         with:
           name: agc-windows-debug-${{ github.run_number }}
           path: build/windows/x64/runner/Debug
+          if-no-files-found: error
+          retention-days: 7
+
+  linux-release:
+    name: Linux release build + AppImage
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Fork PR 不执行原生构建（与 windows job 同策略）
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          cache: true
+      - name: Install Linux system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config \
+            libgtk-3-dev libsecret-1-dev liblzma-dev \
+            libasound2-dev libudev-dev
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build Linux release
+        run: flutter build linux --release
+        # runner 新版 clang 对 nlohmann/json 旧字面运算符写法报
+        # -Wdeprecated-literal-operator，插件被 apply_standard_settings 加了 -Werror
+        env:
+          CXXFLAGS: -Wno-deprecated-literal-operator
+      - name: Build AppImage
+        run: bash scripts/build_appimage.sh
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: agc-linux-release-${{ github.run_number }}
+          path: |
+            dist/AGC-GCS-x86_64.AppImage
+            build/linux/x64/release/bundle
+          if-no-files-found: error
+          retention-days: 7
+
+  macos-release:
+    name: macOS release build
+    # 用 Intel runner：macos-latest（arm64）持续容量不足导致 job 获取失败
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    # GitHub macOS 池间歇性容量不足（job was not acquired）属基础设施问题，
+    # 不阻塞整体 CI；容量恢复后每次 push 仍会正常执行本 job
+    continue-on-error: true
+    # Fork PR 不执行原生构建（与 windows job 同策略）
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build macOS release
+        run: flutter build macos --release
+        # 同 Linux：新版 Apple Clang 对 nlohmann/json 旧写法的 -Werror 警告
+        env:
+          CXXFLAGS: -Wno-deprecated-literal-operator
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: agc-macos-release-${{ github.run_number }}
+          path: build/macos/Build/Products/Release/*.app
           if-no-files-found: error
           retention-days: 7
