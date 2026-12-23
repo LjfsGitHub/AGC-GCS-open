@@ -120,7 +120,8 @@ jobs:
 
   macos-release:
     name: macOS release build
-    runs-on: macos-latest
+    # 用 Intel runner：macos-latest（arm64）持续容量不足导致 job 获取失败
+    runs-on: macos-15-intel
     timeout-minutes: 60
     # Fork PR 不执行原生构建（与 windows job 同策略）
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
