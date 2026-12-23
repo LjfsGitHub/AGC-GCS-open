@@ -1,0 +1,561 @@
+plugins {
+    id "com.android.application"
+    id "kotlin-android"
+    id "dev.flutter.flutter-gradle-plugin"
+}
+
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withReader('UTF-8') { reader ->
+        localProperties.load(reader)
+    }
+}
+
+// GStreamer Android universal 根目录（可选）。设置后 CMake 编译 impl 并链接插件依赖。
+def agcGstreamerAndroidRoot = (localProperties.getProperty('gstreamer.android.root', '') ?: '').trim()
+def agcGstreamerAndroidEnabled = false
+if (!agcGstreamerAndroidRoot.isEmpty()) {
+    def gstDir = file(agcGstreamerAndroidRoot)
+    if (gstDir.exists()) {
+        agcGstreamerAndroidEnabled = true
+        println "✅ [AGC] GStreamer Android: ON, root=${gstDir.absolutePath}"
+    } else {
+        println "⚠️ [AGC] gstreamer.android.root 路径不存在: ${agcGstreamerAndroidRoot}"
+    }
+}
+
+def flutterVersionCode = localProperties.getProperty('flutter.versionCode')
+if (flutterVersionCode == null) {
+    flutterVersionCode = '1'
+}
+
+def flutterVersionName = localProperties.getProperty('flutter.versionName')
+if (flutterVersionName == null) {
+    flutterVersionName = '1.0'
+}
+
+// 读取签名配置
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('key.properties')
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withReader('UTF-8') { reader ->
+        keystoreProperties.load(reader)
+    }
+}
+
+android {
+    namespace "com.agc.groundcontrol"
+    compileSdk 36
+    ndkVersion "28.2.13676358"
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    sourceSets {
+        main.java.srcDirs += ['src/main/kotlin', 'src/main/java']
+    }
+
+    defaultConfig {
+        applicationId "com.agc.groundcontrol"
+        minSdkVersion 26  // AAudio APIs require API level 26
+        targetSdkVersion 34
+        versionCode flutterVersionCode.toInteger()
+        versionName flutterVersionName
+
+        buildConfigField "boolean", "AGC_GSTREAMER_ANDROID", agcGstreamerAndroidEnabled ? "true" : "false"
+        // 旧版 USB→TX 参数字段路径：是否把扩展帧首字节 C8 改为 EE。与 ElrsConfigActivity 对齐的主路径为 TX→Remote_Control，默认关闭补丁。
+        buildConfigField "boolean", "CRSF_PARAM_PATCH_FC_TO_TX", "false"
+        
+        // ABI 由 flutter build --split-per-abi --target-platform 控制；勿在此设 abiFilters（与 split 冲突）
+        
+        // CMake 配置
+        externalNativeBuild {
+            cmake {
+                cppFlags "-std=c++20"
+                def cmakeArgs = ["-DANDROID_STL=c++_shared"]
+                if (agcGstreamerAndroidEnabled) {
+                    cmakeArgs.add("-DAGC_GSTREAMER_ANDROID=ON")
+                    cmakeArgs.add("-DANDROID_GSTREAMER_ROOT=" + file(agcGstreamerAndroidRoot).absolutePath.replace("\\", "/"))
+                }
+                arguments(*cmakeArgs)
+            }
+        }
+    }
+    
+    // 配置 CMake 构建
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+            version "3.22.1"
+        }
+    }
+
+    // 配置签名
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+                // 签名文件路径：key.properties中的路径是相对于android目录的
+                // 例如：app/aet-groundstation.jks 表示 android/app/aet-groundstation.jks
+                def keystorePath = keystoreProperties['storeFile']
+                // 从android目录解析路径
+                def keystoreFile = rootProject.file(keystorePath)
+                if (!keystoreFile.exists()) {
+                    // 如果不存在，尝试相对于app目录
+                    keystoreFile = file(keystorePath.replace('app/', ''))
+                }
+                storeFile keystoreFile
+                storePassword keystoreProperties['storePassword']
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+        }
+        release {
+            // 使用正式签名证书（如果配置了key.properties），否则使用debug签名
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
+            }
+            // 确保release构建也只使用ARM架构（非 split 构建时生效；split-per-abi 时勿设 abiFilters）
+            // ndk { abiFilters } 与 flutter --split-per-abi 冲突，已移除
+
+            // Release 关闭 JNI / C++ 侧 logcat 输出
+            externalNativeBuild {
+                cmake {
+                    arguments "-DAGC_DISABLE_LOGS=ON"
+                }
+            }
+            // 启用代码混淆和资源压缩（减小APK体积，提高安全性）
+            minifyEnabled true
+            shrinkResources true
+            // 使用ProGuard规则（如果存在）
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    
+    // 忽略 AAR metadata 检查（解决 device_info_plus 等依赖库的兼容性警告）
+    lintOptions {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+    
+    // 手机 Release 仅 ARM；排除插件带入的 x86/x86_64 模拟器库（约 90MB）
+    packaging {
+        jniLibs {
+            excludes += ['**/x86_64/**', '**/x86/**']
+        }
+    }
+
+    // 配置APK输出到Flutter期望的位置
+    applicationVariants.all { variant ->
+        variant.outputs.all { output ->
+            def outputFile = output.outputFile
+            if (outputFile != null && outputFile.name.endsWith('.apk')) {
+                // 复制APK到Flutter期望的位置
+                def flutterApkDir = new File(project.rootDir.parent, "build/app/outputs/flutter-apk")
+                flutterApkDir.mkdirs()
+                def flutterApkFile = new File(flutterApkDir, outputFile.name)
+                
+                // 在assemble任务后复制APK
+                variant.assembleProvider.get().doLast {
+                    if (outputFile.exists()) {
+                        copy {
+                            from outputFile
+                            into flutterApkDir
+                            rename { outputFile.name }
+                        }
+                        println "✅ APK已复制到: ${flutterApkFile.absolutePath}"
+                    }
+                }
+            }
+        }
+    }
+    
+    // 禁用 AAR metadata 检查（解决 device_info_plus 依赖库的 compileSdk 版本警告）
+    dependenciesInfo {
+        includeInApk false
+        includeInBundle false
+    }
+    
+    
+    // 配置JNI库路径（保留预编译库，CMake 编译的库会优先使用）
+    sourceSets {
+        main {
+            jniLibs.srcDirs = ['src/main/jniLibs']
+        }
+    }
+    
+    // 禁用单元测试任务以避免跨驱动器路径问题
+    testOptions {
+        unitTests.all {
+            enabled = false
+        }
+    }
+}
+
+// GStreamer Android：用官方 ndk-build 从 universal 静态库生成 libgstreamer_android.so 并打入 APK
+if (agcGstreamerAndroidEnabled) {
+    def gstUniversalRoot = file(agcGstreamerAndroidRoot)
+    def gstNdkProject = file("${projectDir}/gstreamer_ndk")
+    def gstJniOut = file("${layout.buildDirectory.get()}/gstreamer-android/jniLibs")
+    android.sourceSets.main.jniLibs.srcDirs += gstJniOut
+
+    tasks.register('buildGstreamerAndroidNdk') {
+        doLast {
+            def ndkDir = android.ndkDirectory
+            def ndkBuild = new File(ndkDir, "ndk-build.cmd")
+            if (!ndkBuild.exists()) {
+                throw new GradleException("ndk-build not found: ${ndkBuild}")
+            }
+            def archMap = [
+                'arm64-v8a'  : 'arm64',
+                'armeabi-v7a' : 'armv7',
+            ]
+            archMap.each { abi, gstArch ->
+                def gstArchRoot = new File(gstUniversalRoot, gstArch)
+                def pluginsDir = new File(gstArchRoot, "lib/gstreamer-1.0")
+                if (!pluginsDir.isDirectory()) {
+                    throw new GradleException("Missing GStreamer tree: ${pluginsDir}")
+                }
+                def libsSo = new File(gstNdkProject, "libs/${abi}/libgstreamer_android.so")
+                if (libsSo.isFile() && libsSo.length() > 1000000) {
+                    println ">>> [AGC] skip ndk-build ${abi}, reuse ${libsSo} (${libsSo.length()} bytes)"
+                    return
+                }
+                println ">>> [AGC] ndk-build gstreamer_android ABI=${abi} root=${gstArchRoot}"
+                def jobs = Math.min(4, Runtime.runtime.availableProcessors()).toString()
+                def cmd = [
+                    ndkBuild.absolutePath,
+                    "NDK=${ndkDir.absolutePath}",
+                    "NDK_PROJECT_PATH=${gstNdkProject.absolutePath}",
+                    "APP_BUILD_SCRIPT=jni/Android.mk",
+                    "NDK_APPLICATION_MK=jni/Application.mk",
+                    "GSTREAMER_ROOT_ANDROID=${gstArchRoot.absolutePath}",
+                    "APP_ABI=${abi}",
+                    "-j${jobs}",
+                ] as String[]
+                def proc = new ProcessBuilder((String[]) cmd)
+                    .directory(gstNdkProject)
+                    .redirectErrorStream(true)
+                    .start()
+                proc.inputStream.eachLine { println it }
+                proc.waitFor()
+                def lastExit = proc.exitValue()
+                libsSo = new File(gstNdkProject, "libs/${abi}/libgstreamer_android.so")
+                def linkedSo = new File(gstNdkProject, "gst-android-build/${abi}/libgstreamer_android.so")
+                def objSo = new File(gstNdkProject, "obj/local/${abi}/libgstreamer_android.so")
+                def srcSo = [linkedSo, objSo].find { it.isFile() && it.length() > 1000000 }
+                if (lastExit != 0 && srcSo != null) {
+                    println "⚠️ [AGC] ndk-build ${abi} exit ${lastExit}, recovering libgstreamer_android.so from ${srcSo}"
+                    libsSo.parentFile.mkdirs()
+                    def copied = false
+                    for (int attempt = 1; attempt <= 8 && !copied; attempt++) {
+                        try {
+                            java.nio.file.Files.copy(
+                                srcSo.toPath(),
+                                libsSo.toPath(),
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                            )
+                            copied = libsSo.isFile() && libsSo.length() == srcSo.length()
+                        } catch (Exception ex) {
+                            println "⚠️ [AGC] recover copy attempt ${attempt}: ${ex.message}"
+                            Thread.sleep(2000)
+                        }
+                    }
+                    if (copied) {
+                        lastExit = 0
+                        println "✅ [AGC] recovered ${libsSo} (${libsSo.length()} bytes)"
+                    }
+                }
+                if (lastExit != 0) {
+                    throw new GradleException("ndk-build failed for ${abi} (exit ${lastExit})")
+                }
+            }
+            archMap.keySet().each { abi ->
+                def built = new File(gstNdkProject, "libs/${abi}/libgstreamer_android.so")
+                if (!built.isFile()) {
+                    throw new GradleException("Missing ${built} after ndk-build")
+                }
+                def dstDir = new File(gstJniOut, abi)
+                dstDir.mkdirs()
+                project.copy {
+                    from built
+                    into dstDir
+                }
+                println "✅ [AGC] ${abi} libgstreamer_android.so -> ${dstDir} (${built.length()} bytes)"
+            }
+        }
+    }
+    tasks.named('preBuild').configure { dependsOn 'buildGstreamerAndroidNdk' }
+    tasks.configureEach { task ->
+        if (task.name.startsWith('configureCMake') || task.name.startsWith('buildCMake')) {
+            task.dependsOn 'buildGstreamerAndroidNdk'
+        }
+    }
+}
+
+// 禁用x86和x86_64架构的CMake构建任务（因为libopus.so只支持ARM架构）
+// 禁用flutter_libserialport的CMake构建任务（Android平台使用platform channel，不需要此库）
+afterEvaluate {
+    tasks.matching { task ->
+        (task.name.contains('configureCMake') || task.name.contains('buildCMake')) &&
+        (task.name.contains('x86') || task.name.contains('x86_64'))
+    }.configureEach { task ->
+        task.enabled = false
+    }
+    
+    // 禁用flutter_libserialport的所有CMake构建任务（Android不需要）
+    tasks.matching { task ->
+        task.path.contains(':flutter_libserialport:') &&
+        (task.name.contains('configureCMake') || task.name.contains('buildCMake'))
+    }.configureEach { task ->
+        task.enabled = false
+        println "已禁用flutter_libserialport构建任务: ${task.path}"
+    }
+    
+    // 修复flutter_gl插件的namespace问题和依赖问题
+    rootProject.allprojects { project ->
+        if (project.name == 'flutter_gl') {
+            project.afterEvaluate {
+                if (project.hasProperty('android')) {
+                    project.android {
+                        // 强制设置namespace（从AndroidManifest.xml读取或使用默认值）
+                        def manifestFile = new File(project.projectDir, "src/main/AndroidManifest.xml")
+                        def namespaceValue = 'io.flutter.plugins.flutter_gl' // 默认值
+                        
+                        if (manifestFile.exists()) {
+                            def manifestText = manifestFile.text
+                            def matcher = manifestText =~ /package="([^"]+)"/
+                            if (matcher.find()) {
+                                namespaceValue = matcher.group(1)
+                                println "✅ [flutter_gl] 从AndroidManifest.xml读取package: $namespaceValue"
+                            }
+                        }
+                        
+                        // 设置namespace（如果还没有设置）
+                        try {
+                            if (namespace == null) {
+                                namespace = namespaceValue
+                                println "✅ [flutter_gl] 已设置namespace: $namespaceValue"
+                            } else {
+                                println "ℹ️ [flutter_gl] namespace已存在: $namespace"
+                            }
+                        } catch (Exception e) {
+                            // 如果直接设置namespace失败，尝试通过ext属性设置
+                            try {
+                                project.ext.set('namespace', namespaceValue)
+                                println "✅ [flutter_gl] 通过ext设置namespace: $namespaceValue"
+                            } catch (Exception e2) {
+                                println "⚠️ [flutter_gl] 无法设置namespace: $e2"
+                            }
+                        }
+                    }
+                    
+                    // 处理 threeegl.aar 依赖问题
+                    // 注意：flutter_gl 插件在 build.gradle 中声明了对 threeegl 的依赖
+                    // 需要确保 flatDir 包含主项目的 libs/aars 目录
+                    def threeeglAar = file("${project.rootProject.projectDir}/app/libs/aars/threeegl.aar")
+                    
+                    // 确保 flatDir 包含主项目的 libs/aars 目录
+                    project.repositories {
+                        flatDir {
+                            dirs "${project.rootProject.projectDir}/app/libs/aars"
+                        }
+                    }
+                    
+                    // 修改 flutter_gl 插件的 repositories，添加主项目的 libs/aars 路径
+                    try {
+                        project.repositories {
+                            flatDir {
+                                dirs 'libs/aars', "${project.rootProject.projectDir}/app/libs/aars"
+                            }
+                        }
+                        println "✅ [flutter_gl] 已添加主项目的 libs/aars 路径到 repositories"
+                    } catch (Exception e) {
+                        println "⚠️ [flutter_gl] 无法修改 repositories: $e"
+                    }
+                    
+                    if (!threeeglAar.exists() || threeeglAar.length() == 0) {
+                        println "⚠️ [flutter_gl] threeegl.aar 不存在或为空: ${threeeglAar.absolutePath}"
+                        println "   请运行: scripts/download_threeegl.ps1"
+                        println "   或从 https://github.com/wasabia/flutter_gl 示例项目手动获取"
+                        println "   下载链接: https://github.com/wasabia/flutter_gl/raw/master/example/android/app/libs/aars/threeegl.aar"
+                        println "   （Android 平台使用 WebView 方案，但编译仍需要此文件）"
+                    } else {
+                        println "✅ [flutter_gl] 找到 threeegl.aar: ${threeeglAar.absolutePath} (${threeeglAar.length()} bytes)"
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+flutter {
+    source '../..'
+}
+
+dependencies {
+    // Kotlin协程支持
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+    
+    // AndroidX Core库（必需，用于WindowCompat等，华为设备兼容性）
+    implementation 'androidx.core:core-ktx:1.12.0'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    
+    // USB串口支持（JitPack；3.7.3 在部分国内镜像不可用，与 CRSF SDK 共用 3.7.0）
+    implementation 'com.github.mik3y:usb-serial-for-android:3.7.0'
+
+    // XinyuRC ELRS/CRSF SDK（本地 AAR，见 CRSF-SDK 目录说明）
+    implementation files('libs/crsf-sdk-release.aar')
+    implementation 'com.google.code.gson:gson:2.10.1'
+    
+    // IPC 相关依赖（对齐参考工程）
+    implementation 'com.github.getActivity:Toaster:12.6'
+    implementation 'com.github.lany192:KVUtils:1.0.4'
+    
+    // flutter_gl 所需的 threeegl.aar（如果文件存在则添加）
+    // 注意：如果 threeegl.aar 不存在，构建会失败
+    // 可以从 flutter_gl 示例项目获取：https://github.com/wasabia/flutter_gl
+    def threeeglAar = file('libs/aars/threeegl.aar')
+    if (threeeglAar.exists() && threeeglAar.length() > 0) {
+        implementation(name: 'threeegl', ext: 'aar')
+        println "✅ [flutter_gl] 已添加 threeegl.aar 依赖"
+    } else {
+        // 如果文件不存在或为空，输出警告但不阻止构建（因为 Android 平台使用 WebView 方案）
+        println "⚠️ [flutter_gl] threeegl.aar 不存在或为空，跳过依赖（Android 平台使用 WebView 方案）"
+        // 注意：flutter_gl 插件可能在其 build.gradle 中声明了 threeegl 依赖
+        // 这会导致构建失败，需要在 afterEvaluate 中处理
+    }
+    
+    // 注意：RTSP 服务器库需要根据实际需求选择
+    // 可以使用以下选项之一：
+    // 1. 自己实现简单的 RTSP 服务器（当前方案）
+    // 2. 使用 Jitsi 的 libjitsi 或类似库
+    // 3. 使用 NDK 集成原生 RTSP 库
+    
+    // 如果需要硬件解码，Android 内置 MediaCodec 已足够
+
+    // ExoPlayer RTSP 支持（media3）- 升级以尝试修复 fmtp 解析问题
+    implementation 'androidx.media3:media3-exoplayer:1.5.1'
+    implementation 'androidx.media3:media3-exoplayer-rtsp:1.5.1'
+    implementation 'androidx.media3:media3-ui:1.5.1'
+
+    // USB 视频直采（libuvc），用于 Camera HAL 未暴露 EXTERNAL 的采集卡
+    implementation 'com.herohan:UVCAndroid:1.0.13'
+
+    testImplementation 'junit:junit:4.13.2'
+}
+
+repositories {
+    def flutterStorageBaseUrl = (System.getenv('FLUTTER_STORAGE_BASE_URL') ?: 'https://storage.flutter-io.cn').replaceAll('/+$', '')
+    def flutterEngineMaven = "${flutterStorageBaseUrl}/download.flutter.io"
+    // 清华镜像的 /flutter 仅用于 Flutter SDK 资源，不提供 Android embedding Maven。
+    // 若直接拼接会变成 .../flutter/download.flutter.io 并导致依赖拉取失败。
+    if (flutterStorageBaseUrl.contains('mirrors.tuna.tsinghua.edu.cn/flutter')) {
+        flutterEngineMaven = 'https://storage.flutter-io.cn/download.flutter.io'
+        println "ℹ️ [flutter_maven] 检测到清华 Flutter 资产镜像，Android embedding Maven 切换到: ${flutterEngineMaven}"
+    }
+    // 国内镜像（优先使用，按速度排序）
+    maven { url 'https://maven.aliyun.com/repository/public' }
+    maven { url 'https://maven.aliyun.com/repository/google' }
+    maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+    maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+    // Flutter Android embedding 依赖仓库（镜像优先，官方兜底）
+    maven { url flutterEngineMaven }
+    maven { url 'https://storage.googleapis.com/download.flutter.io' }
+    
+    // JitPack 仓库（用于 usb-serial-for-android，无国内镜像）
+    maven { url 'https://jitpack.io' }
+    
+    // 本地 AAR 文件目录（用于 flutter_gl 的 threeegl.aar）
+    flatDir {
+        dirs 'libs/aars'
+    }
+    
+    // 官方源（备用）
+    google()
+    mavenCentral()
+}
+
+// 为所有变体创建无线安装任务（使用 push + install 方法，对无线 ADB 更稳定）
+// 注意：需要在 afterEvaluate 中执行，因为 applicationVariants 在配置阶段后才可用
+afterEvaluate {
+    android.applicationVariants.all { variant ->
+        if (variant.name == "debug") {
+            def installTask = tasks.register("install${variant.name.capitalize()}Wireless", Exec) {
+                group = 'install'
+                description = "Install ${variant.name} APK using push + install method (stable for wireless ADB)"
+                
+                def adbPath = "${System.getenv('ANDROID_HOME') ?: System.getenv('LOCALAPPDATA')}/Android/sdk/platform-tools/adb.exe"
+                
+                if (!file(adbPath).exists()) {
+                    adbPath = "${System.getenv('LOCALAPPDATA')}/Android/sdk/platform-tools/adb.exe"
+                }
+                
+                if (!file(adbPath).exists()) {
+                    throw new RuntimeException("ADB not found. Please set ANDROID_HOME or ensure Android SDK is installed.")
+                }
+                
+                doFirst {
+                    // 延迟获取 APK 文件，避免在配置阶段访问 outputs
+                    def apkFile = variant.outputs.find { it.outputFile != null && it.outputFile.name.endsWith('.apk') }?.outputFile
+                    if (apkFile == null && variant.outputs.size() > 0) {
+                        apkFile = variant.outputs[0].outputFile
+                    }
+                    
+                    if (apkFile == null || !apkFile.exists()) {
+                        throw new RuntimeException("APK file not found for variant ${variant.name}")
+                    }
+                    
+                    def remotePath = "/data/local/tmp/${apkFile.name}"
+                    
+                    println "Installing ${variant.name} APK using push + install method..."
+                    println "APK: ${apkFile.absolutePath}"
+                    
+                    // Push APK
+                    exec {
+                        commandLine adbPath, 'push', apkFile.absolutePath, remotePath
+                        ignoreExitValue = false
+                    }
+                    
+                    // Install APK
+                    exec {
+                        commandLine adbPath, 'shell', 'pm', 'install', '-r', '-d', '-t', remotePath
+                        ignoreExitValue = false
+                    }
+                    
+                    // Clean up
+                    exec {
+                        commandLine adbPath, 'shell', 'rm', remotePath
+                        ignoreExitValue = true
+                    }
+                    
+                    println "Installation completed!"
+                }
+            }
+            
+            // Make it depend on assemble task
+            installTask.configure {
+                dependsOn variant.assembleProvider.get()
+            }
+        }
+    }
+}
+

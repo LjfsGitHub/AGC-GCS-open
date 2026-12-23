@@ -1,0 +1,122 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IDE
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+.cursor/
+.serena/
+.workbuddy/
+
+# Flutter/Dart/Pub
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+/build/
+
+# Symbolication / obfuscation
+app.*.symbols
+app.*.map.json
+
+# Build artifacts
+/android/app/debug
+/android/app/profile
+/android/app/release
+/android/app/build/
+/android/.gradle/
+/android/app/outputs/
+/android/app/.cxx/
+/android/build/reports/
+/android/local.properties
+**/local.properties
+/windows/flutter/ephemeral/
+/windows/x64/
+/windows/x86/
+/windows/build/
+/windows/flutter/generated_plugin_registrant.cc.agc_patch_tmp
+ToServer/
+build_release_*_log.txt
+build_release_log.txt
+build_android_log.txt
+build_windows_log.txt
+*.apk
+*.ipa
+*.exe
+*.msix
+*.tar.gz
+*.zip
+
+# Android native / GStreamer intermediate outputs
+android/app/gstreamer_ndk/obj/
+android/app/gstreamer_ndk/gst-android-build/
+android/app/gstreamer_ndk/libs/
+
+# Downloaded local tools and SDKs
+/tools/*
+!/tools/media_kit_windows/
+!/tools/media_kit_windows/**
+temp_flutter_gl/
+
+# Test-generated artifacts
+reports/
+
+# Local temp dirs and diagnostics
+.tmp_*/
+.tmp_*
+_tmp_*
+_tmp/
+.pymavlink/
+.dart-appdata/
+.ohos_pub_cache_322/
+.piohome/
+.sync_temp_dir/
+backups/
+logs/
+downloads/
+vendor/
+/*.png
+/*.pbm
+/tmp_*
+/_*.py
+
+# SITL flight logs
+.sitl/
+
+# Keys, credentials and private certificates (never commit)
+gs.key
+assets/gs.key
+android/gs.key
+android/app/src/main/assets/gs.key
+*.pem
+*.p12
+*.pfx
+*.ppk
+*.jks
+*.keystore
+**/key.properties
+.env
+.env.*
+!.env.example
+*id_ed25519*
+*id_rsa*
+*.db-wal
+*.db-shm

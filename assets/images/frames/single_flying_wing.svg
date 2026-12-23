@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 300 200">
+  <!-- 飞翼主体 -->
+  <ellipse cx="150" cy="100" rx="120" ry="40" fill="#FFF" stroke="#000" stroke-width="2"/>
+  <!-- 中心机身（简化） -->
+  <ellipse cx="150" cy="100" rx="15" ry="30" fill="#FFF" stroke="#000" stroke-width="2"/>
+  <!-- 后缘控制面 -->
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M100 110 L90 105 L90 115 Z"/>
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M200 110 L210 105 L210 115 Z"/>
+  <!-- 推进螺旋桨 -->
+  <circle cx="135" cy="100" r="10" fill="#4EC3E8" opacity="0.8" stroke="#000" stroke-width="1.5"/>
+  <circle cx="135" cy="100" r="5" fill="#FFF" stroke="#000" stroke-width="1"/>
+</svg>
+

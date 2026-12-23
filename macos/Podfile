@@ -1,0 +1,72 @@
+platform :osx, '12.0'
+
+# CocoaPods analytics sends network stats synchronously affecting flutter build latency.
+ENV['COCOAPODS_DISABLE_STATS'] = 'true'
+
+project 'Runner', {
+  'Debug' => :debug,
+  'Profile' => :release,
+  'Release' => :release,
+}
+
+def flutter_root
+  generated_xcode_build_settings_path = File.expand_path(File.join('..', 'Flutter', 'ephemeral', 'Flutter-Generated.xcconfig'), __FILE__)
+  unless File.exist?(generated_xcode_build_settings_path)
+    raise "#{generated_xcode_build_settings_path} must exist. If you're running pod install manually, make sure \"flutter pub get\" is executed first"
+  end
+
+  File.foreach(generated_xcode_build_settings_path) do |line|
+    matches = line.match(/FLUTTER_ROOT\=(.*)/)
+    return matches[1].strip if matches
+  end
+  raise "FLUTTER_ROOT not found in #{generated_xcode_build_settings_path}. Try deleting Flutter-Generated.xcconfig, then run \"flutter pub get\""
+end
+
+require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
+
+flutter_macos_podfile_setup
+
+target 'Runner' do
+  use_frameworks!
+
+  flutter_install_all_macos_pods File.dirname(File.realpath(__FILE__))
+  target 'RunnerTests' do
+    inherit! :search_paths
+  end
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    flutter_additional_macos_build_settings(target)
+    target.build_configurations.each do |config|
+      # Xcode on macOS 27 rejects deployment targets below 12.0.
+      config.build_settings['MACOSX_DEPLOYMENT_TARGET'] = '12.0'
+    end
+  end
+  installer.pods_project.build_configurations.each do |config|
+    config.build_settings['MACOSX_DEPLOYMENT_TARGET'] = '12.0'
+  end
+
+  # CocoaPods < 1.10 对 xcframework 支持不完整：OTHER_LDFLAGS 带 .xcframework 后缀，
+  # 且 FRAMEWORK_SEARCH_PATHS 未包含 macos-arm64_x86_64 slice 目录。
+  libs_pod = 'media_kit_libs_macos_video'
+  xcconfig_dir = File.join(installer.sandbox.root, 'Target Support Files', libs_pod)
+  xcconfig_path = File.join(xcconfig_dir, "#{libs_pod}.xcconfig")
+  fw_root = File.expand_path(
+    '../Flutter/ephemeral/.symlinks/plugins/media_kit_libs_macos_video/macos/Frameworks',
+    installer.sandbox.root,
+  )
+  slice_paths = Dir.glob(File.join(fw_root, '*.xcframework', 'macos-*')).map { |p| "\"#{p}\"" }
+
+  if File.exist?(xcconfig_path) && !slice_paths.empty?
+    content = File.read(xcconfig_path)
+    fixed = content.gsub(/-framework "([^"]+)\.xcframework"/, '-framework "\1"')
+    unless fixed.include?('macos-arm64_x86_64')
+      fixed.sub!(
+        /FRAMEWORK_SEARCH_PATHS = (.+)/,
+        "FRAMEWORK_SEARCH_PATHS = \\1 #{slice_paths.join(' ')}",
+      )
+    end
+    File.write(xcconfig_path, fixed) if fixed != content
+  end
+end

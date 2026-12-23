@@ -1,0 +1,217 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    
+    <!-- TTS服务查询权限（Android 11+ 必需） -->
+    <!-- USB设备查询权限（Android 11+ 必需，华为手机特别需要） -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <!-- 语音识别服务可见性（Android 11+ 必需，否则 speech_to_text 判定不可用，工单#27） -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+        <!-- USB设备插入/拔出广播（Android 11+ 必需） -->
+        <intent>
+            <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+        </intent>
+        <intent>
+            <action android:name="android.hardware.usb.action.USB_DEVICE_DETACHED" />
+        </intent>
+        <!-- 找飞机：Android 11+ 必须声明，否则 canLaunchUrl 对高德/百度返回 false -->
+        <package android:name="com.autonavi.minimap" />
+        <package android:name="com.baidu.BaiduMap" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="androidamap" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="iosamap" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="baidumap" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <!-- 安装 APK：Android 11+ 包可见性必须声明，否则查不到系统安装器，
+             FileProvider 的读授权也就授不出去（表现为「安装包解析失败/无法安装」） -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" />
+            <data android:mimeType="application/vnd.android.package-archive" />
+        </intent>
+    </queries>
+    
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- 语音识别（语音控制 / speech_to_text） -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- 手柄/告警震动 -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    
+    <!-- 蓝牙权限 - Android 12以下 -->
+    <uses-permission android:name="android.permission.BLUETOOTH"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>
+    
+    <!-- 蓝牙权限 - Android 12+ (API 31+) -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" 
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/>
+    
+    <!-- 网络权限 -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <!-- WiFi 网卡访问权限（用于 OpenIPC 视频接收） -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
+    <!-- 允许接收 WiFi 组播数据包（UDP 组播/MAVLink 常用；后续通过 MulticastLock 生效） -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <!-- Android 13+：不通过定位读取附近 Wi‑Fi（扫描结果 / Vendor IE） -->
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES"
+        android:usesPermissionFlags="neverForLocation" />
+    
+    <!-- 系统权限 -->
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    
+    <!-- 安装APK权限（Android 8.0+需要） -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    
+    <!-- USB权限 -->
+    <uses-permission android:name="android.permission.USB_PERMISSION"/>
+    <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
+    <!-- Wi‑Fi Aware（NaN）：OpenDroneID Wi‑Fi 路径在 Android 9–12 上依赖此能力（可选硬件） -->
+    <uses-feature android:name="android.hardware.wifi.aware" android:required="false"/>
+    
+    <!-- 前台服务权限 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <!-- BLE 会话保活：Android 14+ 必须声明 connectedDevice 类型 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
+    
+    <!-- VPN服务权限 -->
+    <uses-permission android:name="android.permission.BIND_VPN_SERVICE"/>
+    
+    <!-- 存储权限 - Android 10及以下 -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+    
+    <!-- 存储权限 - Android 11+ (API 30+) -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+    
+    <application
+        android:label="AGC GCS"
+        android:name=".AgcApplication"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:usesCleartextTraffic="true"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:supportsRtl="true">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleInstance"
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustPan">
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- 文件关联：支持打开.param参数文件 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="file"/>
+                <data android:mimeType="*/*"/>
+                <data android:pathPattern=".*\\.param"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="content"/>
+                <data android:mimeType="*/*"/>
+            </intent-filter>
+            <!-- 电源连接监听（参考 PixelPilot） -->
+            <intent-filter>
+                <action android:name="android.intent.action.ACTION_POWER_CONNECTED" />
+                <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
+            </intent-filter>
+            <!-- 仅 UVC 视频采集：插入时系统弹「用 AGC 打开」（见 uvc_usb_attach_filter.xml） -->
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/uvc_usb_attach_filter" />
+        </activity>
+        
+        <!-- FileProvider配置（用于文件共享） -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+        
+        <!-- UVC 视频采集 USB 权限回调（显式 PendingIntent 目标，避免动态 Receiver 在 onPause 被注销） -->
+        <receiver
+            android:name=".UvcUsbPermissionReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.agc.groundcontrol.USB_PERMISSION_UVC" />
+            </intent-filter>
+        </receiver>
+
+        <!-- WFB-NG VPN服务 -->
+        <service
+            android:name=".WfbNgVpnService"
+            android:label="Wfb-Ng VPN Service"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+
+        <!-- BLE 会话保活：连接期间常驻，防止退后台被系统冻结导致链路断开 -->
+        <service
+            android:name=".ble.BleSessionService"
+            android:label="AGC 蓝牙链路"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+        
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+        
+        <!-- Impeller 渲染后端配置 -->
+        <!-- 注意：Impeller 配置已改为动态配置（在 MainActivity.kt 中根据 Android 版本自动选择） -->
+        <!-- - Android >= 33: 自动启用 Impeller（性能更好） -->
+        <!-- - Android < 33: 自动禁用 Impeller，使用 Skia（兼容性更好） -->
+        <!-- 如需手动控制，可以在 MainActivity.kt 的 getFlutterShellArgs() 方法中修改 -->
+        <!-- 已移除静态配置，完全由 MainActivity.kt 中的 getFlutterShellArgs() 动态控制 -->
+    </application>
+</manifest>

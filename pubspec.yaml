@@ -1,0 +1,170 @@
+name: agc_flutter
+description: AGC GCS
+publish_to: 'none'
+version: 3.0.70+377
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.2
+  provider: ^6.1.1
+  go_router: ^13.0.0
+  dio: ^5.4.0
+  pretty_dio_logger: ^1.3.1
+  http: ^1.6.0
+  shared_preferences: ^2.2.2
+  json_annotation: ^4.8.1
+  flutter_svg: ^2.0.9
+  cached_network_image: ^3.3.0
+  image: ^4.3.0
+  path_provider: ^2.1.1
+  # path_provider_android 2.3.x 改用 jnigen/JNI 直调，在部分国产 ROM
+  # （小米 HyperOS / Android 17）上 Class.forName("Landroid/content/Context;")
+  # 抛 ClassNotFoundException，导致所有 path_provider 调用失败。
+  # 钉在 2.2.x（MethodChannel 实现）规避，见 tool/osd_font_upload_test 时代排查。
+  path_provider_android: 2.2.17
+  flutter_blue_plus: ^1.30.0
+  flutter_libserialport: ^0.6.0
+  flutter_map: ^6.1.0
+  latlong2: ^0.9.1
+  geolocator: ^10.1.0
+  permission_handler: ^11.0.1
+  sensors_plus: ^4.0.2
+  device_info_plus: 11.3.0
+  package_info_plus: ^8.0.0
+  open_file: ^3.5.0
+  socket_io_client: ^2.0.3+1
+  fl_chart: ^0.65.0
+  path: ^1.8.3
+  archive: ^3.6.1
+  file_picker: ^8.0.0+1
+  share_plus: ^10.1.4
+  image_picker: ^1.0.7
+  # 售后选图需要显式切到 Android 13+ 的系统 Photo Picker（厂商相册取 URI 偶发失败）。
+  image_picker_android: ^0.8.13
+  image_picker_platform_interface: ^2.11.1
+  speech_to_text: ^7.3.0
+  flutter_secure_storage: ^9.0.0
+  url_launcher: ^6.2.2
+  flutter_tts: ^4.0.2
+  # 离线神经 TTS：不依赖系统语音组件（Windows OneCore / Android 引擎），
+  # OEM 精简平板和华为无 GMS 设备上唯一能出声的路子。
+  sherpa_onnx: ^2.0.3
+  webview_flutter: ^4.4.2
+  flutter_gl: ^0.0.21
+  vector_math: ^2.1.4
+  bsdiff:
+    path: third_party/dart-bsdiff
+  xml: ^6.4.2
+  excel: ^4.0.6
+  html: ^0.15.4
+  dart_mavlink:
+    path: ./dart_mavlink
+  flutter_markdown: ^0.7.7+1
+  image_gallery_saver_plus: ^4.0.1
+  connectivity_plus: ^7.0.0
+  webview_windows: ^0.4.0
+  crypto: ^3.0.3
+  cryptography: ^2.7.0
+  shimmer: ^3.0.0
+  pinyin: ^3.3.0
+  pointer_interceptor: ^0.10.1+2
+  flutter_staggered_grid_view: ^0.7.0
+  media_kit: ^1.2.0
+  media_kit_video: ^1.2.5
+  media_kit_libs_windows_video: ^1.0.11
+  media_kit_libs_macos_video: ^1.0.6
+  media_kit_libs_ios_video: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+  build_runner: ^2.4.7
+  json_serializable: ^6.7.1
+  flutter_launcher_icons: ^0.14.4
+
+# Q-3（R57）：geolocator_windows 走 vendored 副本，不再依赖 pub-cache 里的第三方包。
+# 原因见 third_party/geolocator_windows/VENDOR.md：上游每次 configure 都会
+#   nuget install CppWinRT + 跑 cppwinrt.exe 生成 SDK 投影头，
+# 该 exe 在部分 Windows 环境会僵死，且 nuget 需要联网 —— 任一处失败都打断 Windows 构建。
+# 注意：vendored 版本的 windows/CMakeLists.txt 已改，升级上游时必须重新套补丁。
+dependency_overrides:
+  geolocator_windows:
+    path: third_party/geolocator_windows
+
+flutter:
+  uses-material-design: true
+  generate: true
+  assets:
+    - assets/ap_enum_catalog.json
+    - assets/parameter_metadata.json
+    - assets/ParameterFactMetaData.xml
+    - assets/ParameterMetaDataBackup.xml
+    - assets/parameter_translations_zh_CN.json
+    - assets/parameter_translations_zh_TW.json
+    - assets/parameter_translations_en.json
+    - assets/parameter_translations_px4_zh_CN.json
+    - assets/parameter_translation_dict.json
+    - assets/license/org.pub
+    - assets/usb_board_info.json
+    - assets/apm_pdef/
+    - assets/images/calibration/
+    - assets/images/frames/
+    - assets/images/osd/
+    - assets/images/adsb/
+    - assets/images/logo.webp
+    - assets/images/video_transmitters/
+    - assets/images/receivers/
+    - assets/images/connection_devices/
+    - assets/images/points_redeem/
+    - assets/flight_log_3d/index.html
+    - assets/shaders/terrain_vertex.glsl
+    - assets/shaders/terrain_fragment.glsl
+    - assets/inav/
+    - assets/inav/icons/
+    - assets/inav/icons/map/
+    - assets/inav/icons/calibration/
+    - assets/inav/motor_order/
+    - assets/inav/models/
+    - assets/inav/osd/
+    - assets/inav/osd/analogue/default.mcm
+    - assets/inav/osd/analogue/bold.mcm
+    - assets/inav/osd/analogue/clarity.mcm
+    - assets/inav/osd/analogue/clarity_medium.mcm
+    - assets/inav/osd/analogue/impact.mcm
+    - assets/inav/osd/analogue/impact_mini.mcm
+    - assets/inav/osd/analogue/large.mcm
+    - assets/inav/osd/analogue/vision.mcm
+    - assets/inav/setup_3d/
+    - assets/inav/setup_3d/js/
+    - assets/data/feidan_doc_catalog.json
+    - assets/data/tutorial_groups.json
+    - assets/data/doc_locale_urls.json
+    - assets/agc_hub_drone.webp
+    - docs/AGC_ArduPilot固定翼教程.md
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  macos:
+    generate: true
+  windows:
+    generate: true
+    icon_size: 256
+  image_path: "assets/images/launcher_icon_source.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#010E33"
+  adaptive_icon_foreground: "assets/images/launcher_icon_adaptive_foreground.png"
+  # 前景整图标缩至 66/108 安全区内，金属外框完整落在系统圆形遮罩内
+  adaptive_icon_foreground_inset: 0
+  remove_alpha_ios: true
+  # 各平台圆角请跑：python tool/round_launcher_icon_corners.py
+  # 不要单独跑 flutter_launcher_icons（iOS 会铺白角，Windows ICO 会只剩 48px）

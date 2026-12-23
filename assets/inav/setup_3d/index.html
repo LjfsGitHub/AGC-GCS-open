@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INAV Setup 3D</title>
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    #root {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    #overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 6px 8px;
+      font: 12px/1.2 sans-serif;
+      color: rgba(255, 255, 255, 0.85);
+      background: rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="root"></div>
+  <div id="overlay">Loading…</div>
+
+  <script src="js/three.min.js"></script>
+  <script src="js/GLTFLoader.js"></script>
+  <script>
+    (function () {
+      const overlay = document.getElementById("overlay");
+
+      function post(msg) {
+        try {
+          // webview_flutter exposes the channel as a global object: `InavSetup3D`.
+          if (typeof InavSetup3D !== "undefined" && typeof InavSetup3D.postMessage === "function") {
+            InavSetup3D.postMessage(JSON.stringify(msg));
+            return;
+          }
+          // Fallback for some runtimes.
+          if (window.InavSetup3D && typeof window.InavSetup3D.postMessage === "function") {
+            window.InavSetup3D.postMessage(JSON.stringify(msg));
+            return;
+          }
+          // WebView2 (webview_windows) channel.
+          if (window.chrome && window.chrome.webview && typeof window.chrome.webview.postMessage === "function") {
+            window.chrome.webview.postMessage(JSON.stringify(msg));
+          }
+        } catch (_) { }
+      }
+
+      function fail(msg, detail) {
+        try {
+          overlay.textContent = msg;
+        } catch (_) { }
+        try {
+          post({ type: "error", message: msg, detail: detail || "" });
+        } catch (_) { }
+      }
+
+      // If external scripts fail to load, avoid a silent "Loading..." forever.
+      if (typeof window.THREE === "undefined") {
+        fail("Three.js 未加载（请检查 assets/inav/setup_3d/js/three.min.js 是否被打包）", "location=" + String(location.href));
+        return;
+      }
+      if (typeof window.THREE.GLTFLoader === "undefined") {
+        fail("GLTFLoader 未加载（请检查 assets/inav/setup_3d/js/GLTFLoader.js 是否被打包）", "location=" + String(location.href));
+        return;
+      }
+
+      const root = document.getElementById("root");
+
+      // WebGL 可用性预检。
+      //
+      // 为什么要先查：`new THREE.WebGLRenderer()` 在没有 WebGL 上下文的环境里
+      // 会直接抛（WebView2 关掉硬件加速、显卡驱动被拦、远程桌面/虚拟机都是常见
+      // 触发条件）。这个 IIFE 里没有任何捕获，一抛就等于整页静默死亡 ——
+      // 既不会 post error，也不会定义 window.inavSetup3d，宿主侧的
+      // 「就绪探针」永远为 false，界面就永远停在「3D 加载中…」，连原因都看不到。
+      function webglProbe() {
+        try {
+          var cv = document.createElement("canvas");
+          var gl = cv.getContext("webgl2") || cv.getContext("webgl") ||
+                   cv.getContext("experimental-webgl");
+          if (!gl) return "浏览器返回空上下文（WebGL 被禁用）";
+          return "";
+        } catch (e) {
+          return String(e && e.message ? e.message : e);
+        }
+      }
+
+      var webglProblem = webglProbe();
+      if (webglProblem) {
+        fail("WebGL 不可用：" + webglProblem,
+             "location=" + String(location.href) + " ua=" + navigator.userAgent);
+        return;
+      }
+
+      var renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      } catch (e) {
+        fail("WebGLRenderer 创建失败：" + String(e && e.message ? e.message : e),
+             "location=" + String(location.href) + " ua=" + navigator.userAgent);
+        return;
+      }
+      // 高 DPI（150%/200% 缩放）下按物理像素渲染会让 WebGL 每帧成本翻 2~4 倍，
+      // 在集显上直接掉帧。1.5 已足够清晰，且能把帧率稳住。
+      const dprCap = 1.5;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+      renderer.setClearColor(0x000000, 0);
+      root.appendChild(renderer.domElement);
+      // Ensure the canvas always fills the container.
+      renderer.domElement.style.width = "100%";
+      renderer.domElement.style.height = "100%";
+      renderer.domElement.style.display = "block";
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(50, 1, 1, 10000);
+      camera.position.z = 125;
+      let cameraOrbit = { phi: 0, theta: 0, radius: 125 };
+      const zoomRadiusMin = 25;
+      const zoomRadiusMax = 500;
+      let drag = { active: false, startX: 0, startY: 0, startPhi: 0, startTheta: 0 };
+      let cameraControlEnabled = true;
+
+      function updateCameraPosition() {
+        const r = cameraOrbit.radius;
+        camera.position.x = r * Math.sin(cameraOrbit.theta) * Math.cos(cameraOrbit.phi);
+        camera.position.y = r * Math.sin(cameraOrbit.phi);
+        camera.position.z = r * Math.cos(cameraOrbit.theta) * Math.cos(cameraOrbit.phi);
+        camera.lookAt(0, 0, 0);
+        camera.updateProjectionMatrix();
+      }
+
+      scene.add(new THREE.AmbientLight(0x404040));
+      const light2 = new THREE.DirectionalLight(new THREE.Color(1, 1, 1), 1.5);
+      light2.position.set(0, 1, 0);
+      scene.add(light2);
+      scene.add(camera);
+
+      // Wrapper avoids gimbal lock (INAV style). Single-model (Setup) or body in compass mode.
+      const modelWrapper = new THREE.Object3D();
+      scene.add(modelWrapper);
+
+      // Compass mode: FC (board) model, separate wrapper for align_board_*.
+      let fcWrapper = null;
+      let fcModel = null;
+      // Compass mode: magnetometer element model, separate wrapper for align_mag_*.
+      // 官方 `magnetometer.js` 同时加载机型 + 飞控 + 当前选中的磁力计元素
+      //（`#element_to_show` 的 30 个选项），三者各转各的。
+      let magWrapper = null;
+      let magModel = null;
+      let magModelName = "xyz";
+      let magRequestSeq = 0;
+      let compassMode = false;
+
+      const loader = new THREE.GLTFLoader();
+      let currentModel = null;
+      let currentModelName = "fallback";
+      // 每次 setModel 递增；WebView 重载 / 机型切换时丢弃上一次异步加载的回调，
+      // 避免旧的 fallback 请求后完成并覆盖新机型（表现为偶发显示 BACK 卡片）。
+      let modelRequestSeq = 0;
+      let modelLoadInFlight = false;
+
+      // Attitude state (degrees). Body = aircraft, board = flight controller alignment.
+      // state  = 目标值（MSP 20Hz 下发）
+      // smooth = 实际参与渲染的值（每帧向 state 逼近，得到 60fps 连续运动）
+      // 直接拿 20Hz 的阶跃值设置旋转，肉眼看到的就是「一跳一跳」，即使链路再快也一样。
+      const state = {
+        rollDeg: 0, pitchDeg: 0, yawDeg: 0, yawFixDeg: 0,
+        boardRollDeg: 0, boardPitchDeg: 0, boardYawDeg: 0,
+        magRollDeg: 0, magPitchDeg: 0, magYawDeg: 0
+      };
+      const smooth = {
+        rollDeg: 0, pitchDeg: 0, yawDeg: 0, yawFixDeg: 0,
+        boardRollDeg: 0, boardPitchDeg: 0, boardYawDeg: 0,
+        magRollDeg: 0, magPitchDeg: 0, magYawDeg: 0
+      };
+      let attitudeSeen = false;
+      let lastAttitudeAt = 0;
+
+      // 角速度估计（deg/s）。
+      // 20Hz 采样 + 指数平滑会带来「半个采样周期 + 平滑时间常数」的固定视觉延迟
+      // （50/2 + 45 ≈ 70ms，再加链路 RTT 就上百毫秒）。这里用相邻两次采样的差分
+      // 估计角速度，在渲染帧里把目标姿态外推到「当前时刻」，把这段延迟抵消掉。
+      const vel = { rollDeg: 0, pitchDeg: 0, yawDeg: 0, yawFixDeg: 0 };
+
+      function resetVelocity() {
+        vel.rollDeg = 0;
+        vel.pitchDeg = 0;
+        vel.yawDeg = 0;
+        vel.yawFixDeg = 0;
+      }
+
+      // 短路径夹角，避免 yaw 在 ±180 处反向绕一大圈
+      function shortestDegDelta(from, to) {
+        let d = (to - from) % 360;
+        if (d > 180) d -= 360;
+        else if (d < -180) d += 360;
+        return d;
+      }
+
+      function snapSmooth() {
+        smooth.rollDeg = state.rollDeg;
+        smooth.pitchDeg = state.pitchDeg;
+        smooth.yawDeg = state.yawDeg;
+        smooth.yawFixDeg = state.yawFixDeg;
+        smooth.boardRollDeg = state.boardRollDeg;
+        smooth.boardPitchDeg = state.boardPitchDeg;
+        smooth.boardYawDeg = state.boardYawDeg;
+        smooth.magRollDeg = state.magRollDeg;
+        smooth.magPitchDeg = state.magPitchDeg;
+        smooth.magYawDeg = state.magYawDeg;
+      }
+
+      function setOverlay(text) {
+        overlay.textContent = text;
+      }
+
+      function resize() {
+        const w = root.clientWidth || 1;
+        const h = root.clientHeight || 1;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+
+      window.addEventListener("resize", resize);
+      if (typeof ResizeObserver !== "undefined") {
+        try {
+          new ResizeObserver(() => resize()).observe(root);
+        } catch (_) { }
+      }
+      resize();
+
+      renderer.domElement.addEventListener("mousedown", function (e) {
+        if (!cameraControlEnabled || e.button !== 0) return;
+        drag.active = true;
+        drag.startX = e.clientX;
+        drag.startY = e.clientY;
+        drag.startPhi = cameraOrbit.phi;
+        drag.startTheta = cameraOrbit.theta;
+      });
+      renderer.domElement.addEventListener("mousemove", function (e) {
+        if (!cameraControlEnabled || !drag.active) return;
+        const dx = (e.clientX - drag.startX) * 0.005;
+        const dy = (e.clientY - drag.startY) * 0.005;
+        cameraOrbit.theta = drag.startTheta - dx;
+        cameraOrbit.phi = Math.max(-Math.PI / 2 + 0.1, Math.min(Math.PI / 2 - 0.1, drag.startPhi + dy));
+        updateCameraPosition();
+      });
+      renderer.domElement.addEventListener("mouseup", function (e) {
+        if (e.button === 0) drag.active = false;
+      });
+      renderer.domElement.addEventListener("mouseleave", function () {
+        drag.active = false;
+      });
+      // 触摸：单指拖拽旋转视角，与鼠标一致
+      renderer.domElement.addEventListener("touchstart", function (e) {
+        if (!cameraControlEnabled || e.touches.length !== 1) return;
+        drag.active = true;
+        drag.startX = e.touches[0].clientX;
+        drag.startY = e.touches[0].clientY;
+        drag.startPhi = cameraOrbit.phi;
+        drag.startTheta = cameraOrbit.theta;
+      }, { passive: true });
+      renderer.domElement.addEventListener("touchmove", function (e) {
+        if (!cameraControlEnabled || !drag.active || e.touches.length !== 1) return;
+        e.preventDefault();
+        const dx = (e.touches[0].clientX - drag.startX) * 0.005;
+        const dy = (e.touches[0].clientY - drag.startY) * 0.005;
+        cameraOrbit.theta = drag.startTheta - dx;
+        cameraOrbit.phi = Math.max(-Math.PI / 2 + 0.1, Math.min(Math.PI / 2 - 0.1, drag.startPhi + dy));
+        updateCameraPosition();
+      }, { passive: false });
+      renderer.domElement.addEventListener("touchend", function (e) {
+        if (e.touches.length === 0) drag.active = false;
+      }, { passive: true });
+      renderer.domElement.addEventListener("touchcancel", function () {
+        drag.active = false;
+      }, { passive: true });
+      renderer.domElement.addEventListener("wheel", function (e) {
+        if (!cameraControlEnabled) return;
+        e.preventDefault();
+        const delta = e.deltaY > 0 ? 1 : -1;
+        const factor = 1 + delta * 0.12;
+        cameraOrbit.radius = Math.max(zoomRadiusMin, Math.min(zoomRadiusMax, cameraOrbit.radius * factor));
+        updateCameraPosition();
+      }, { passive: false });
+      renderer.domElement.style.cursor = "grab";
+      renderer.domElement.addEventListener("mousedown", function () {
+        renderer.domElement.style.cursor = "grabbing";
+      });
+      renderer.domElement.addEventListener("mouseup", function () {
+        renderer.domElement.style.cursor = "grab";
+      });
+
+      function applyAttitude() {
+        const d2r = Math.PI / 180.0;
+        if (compassMode) {
+          // 罗盘页是「装配关系预览」，不是姿态仪表：飞机本体恒为正姿，
+          // 只有 FC / 磁力计按各自的 align_* 配置旋转。
+          // 官方 `magnetometer.js` 的 render3D 只对 magModels（align_mag_*）
+          // 和 fc（align_board_*）调 setFromRotationMatrix，modelScene 的
+          // rotation 从头到尾没被赋值 —— 飞机永远静止，实时姿态只喂给左侧
+          // 的 Heading/Pitch/Roll 文本，不参与 3D。
+          if (currentModel) {
+            currentModel.rotation.set(0, 0, 0);
+            modelWrapper.rotation.y = 0;
+          }
+          if (fcModel && fcWrapper) {
+            fcModel.rotation.x = -smooth.boardPitchDeg * d2r;
+            fcWrapper.rotation.y = -smooth.boardYawDeg * d2r;
+            fcModel.rotation.z = -smooth.boardRollDeg * d2r;
+          }
+          if (magModel && magWrapper) {
+            magModel.rotation.x = -smooth.magPitchDeg * d2r;
+            magWrapper.rotation.y = -smooth.magYawDeg * d2r;
+            magModel.rotation.z = -smooth.magRollDeg * d2r;
+          }
+        } else if (currentModel) {
+          currentModel.rotation.x = -smooth.pitchDeg * d2r;
+          modelWrapper.rotation.y = (-(smooth.yawDeg) - smooth.yawFixDeg) * d2r;
+          currentModel.rotation.z = -smooth.rollDeg * d2r;
+        }
+      }
+
+      function detachModel() {
+        if (!currentModel) return;
+        modelWrapper.remove(currentModel);
+        currentModel = null;
+      }
+
+      function attachModel(obj) {
+        detachModel();
+        currentModel = obj;
+        // Ensure camera aspect is up-to-date before fitting.
+        resize();
+        normalizeAndFit(currentModel);
+        modelWrapper.add(currentModel);
+        applyAttitude();
+      }
+
+      function normalizeAndFit(obj) {
+        try {
+          // Some glTF models have an offset pivot; center them so they render in view.
+          obj.position.set(0, 0, 0);
+          obj.rotation.set(0, 0, 0);
+          obj.scale.set(1, 1, 1);
+          obj.updateMatrixWorld(true);
+
+          const box0 = new THREE.Box3().setFromObject(obj);
+          const size0 = new THREE.Vector3();
+          box0.getSize(size0);
+          const max0 = Math.max(size0.x, size0.y, size0.z);
+          if (!isFinite(max0) || max0 <= 0) {
+            // Fallback to previous behavior.
+            obj.scale.set(15, 15, 15);
+            return;
+          }
+
+          // Normalize size so different models appear consistent.
+          const targetMaxDim = 80; // tuned to match previous cameraZ~125 + scale=15 feel
+          const s = targetMaxDim / max0;
+          obj.scale.setScalar(s);
+          obj.updateMatrixWorld(true);
+
+          // Center model at origin.
+          const box = new THREE.Box3().setFromObject(obj);
+          const center = new THREE.Vector3();
+          const size = new THREE.Vector3();
+          box.getCenter(center);
+          box.getSize(size);
+          obj.position.sub(center);
+          obj.updateMatrixWorld(true);
+
+          // Fit camera to model with small padding so model appears larger by default.
+          const sphere = box.getBoundingSphere(new THREE.Sphere());
+          const radius = sphere.radius || 1;
+          const vFov = (camera.fov * Math.PI) / 180.0;
+          const hFov = 2 * Math.atan(Math.tan(vFov / 2) * (camera.aspect || 1));
+          const minFov = Math.min(vFov, hFov);
+          let cameraZ = Math.abs(radius / Math.sin(minFov / 2));
+          cameraZ *= 1.08; // padding (smaller = model appears larger)
+          camera.position.set(0, 0, cameraZ);
+          camera.near = Math.max(cameraZ / 200, 0.1);
+          camera.far = Math.max(1000, cameraZ * 50);
+          camera.updateProjectionMatrix();
+          camera.lookAt(0, 0, 0);
+          const p = camera.position;
+          cameraOrbit.radius = Math.max(zoomRadiusMin, Math.min(zoomRadiusMax, Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z) || 125));
+          cameraOrbit.theta = Math.atan2(p.x, p.z);
+          cameraOrbit.phi = Math.asin(Math.max(-1, Math.min(1, p.y / cameraOrbit.radius)));
+        } catch (_) {
+          obj.scale.set(15, 15, 15);
+        }
+      }
+
+      function tryLoad(url, onOk, onFail) {
+        loader.load(
+          url,
+          function (gltf) {
+            onOk(gltf.scene);
+          },
+          undefined,
+          function (err) {
+            onFail(err);
+          }
+        );
+      }
+
+      function setModel(modelName) {
+        if (!modelName) modelName = "fallback";
+        if (modelName === "custom") modelName = "fallback";
+        if (modelName === currentModelName && (currentModel || modelLoadInFlight)) return;
+        const seq = ++modelRequestSeq;
+        modelLoadInFlight = true;
+        currentModelName = modelName;
+        setOverlay("Loading model: " + modelName);
+
+        const base = "../models/model_" + modelName;
+        const urlGlb = base + ".glb";
+        const urlGltf = base + ".gltf";
+
+        tryLoad(
+          urlGlb,
+          function (sceneObj) {
+            if (seq !== modelRequestSeq) return;
+            modelLoadInFlight = false;
+            attachModel(sceneObj);
+            setOverlay("Model: " + modelName);
+            post({ type: "modelLoaded", modelName: modelName, ext: "glb" });
+          },
+          function () {
+            if (seq !== modelRequestSeq) return;
+            tryLoad(
+              urlGltf,
+              function (sceneObj) {
+                if (seq !== modelRequestSeq) return;
+                modelLoadInFlight = false;
+                attachModel(sceneObj);
+                setOverlay("Model: " + modelName);
+                post({ type: "modelLoaded", modelName: modelName, ext: "gltf" });
+              },
+              function (err2) {
+                if (seq !== modelRequestSeq) return;
+                modelLoadInFlight = false;
+                // Fallback always exists.
+                if (modelName !== "fallback") {
+                  setModel("fallback");
+                  return;
+                }
+                setOverlay("Model load failed");
+                post({ type: "error", message: "Model load failed", detail: String(err2) });
+              }
+            );
+          }
+        );
+      }
+
+      // Aircraft is normalized to targetMaxDim 80. FC should be a fixed fraction of that.
+      const AIRCRAFT_TARGET_MAX = 80;
+      const FC_TARGET_MAX = 12;  // FC max dimension in scene (~15% of aircraft)
+      const FC_OFFSET_Y = 18;    // 飞控相对飞机位置：尽量靠近不重叠（原 28,12 偏远）
+      const FC_OFFSET_Z = 6;
+
+      function normalizeFcModel(obj) {
+        try {
+          obj.position.set(0, 0, 0);
+          obj.rotation.set(0, 0, 0);
+          obj.scale.set(1, 1, 1);
+          obj.updateMatrixWorld(true);
+          const box0 = new THREE.Box3().setFromObject(obj);
+          const size0 = new THREE.Vector3();
+          box0.getSize(size0);
+          const max0 = Math.max(size0.x, size0.y, size0.z);
+          if (!isFinite(max0) || max0 <= 0) {
+            obj.scale.setScalar(18);
+            return;
+          }
+          const s = FC_TARGET_MAX / max0;
+          obj.scale.setScalar(s);
+          obj.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(obj);
+          const center = new THREE.Vector3();
+          box.getCenter(center);
+          obj.position.sub(center);
+          obj.updateMatrixWorld(true);
+        } catch (_) {
+          obj.scale.setScalar(18);
+        }
+      }
+
+      const MAG_TARGET_MAX = 9;   // 磁力计元素尺寸（比 FC 略小）
+      const MAG_OFFSET_X = 16;    // 与 FC 并排摆放，避免两个方块完全重叠
+
+      function normalizeMagModel(obj) {
+        try {
+          obj.position.set(0, 0, 0);
+          obj.rotation.set(0, 0, 0);
+          obj.scale.set(1, 1, 1);
+          obj.updateMatrixWorld(true);
+          const box0 = new THREE.Box3().setFromObject(obj);
+          const size0 = new THREE.Vector3();
+          box0.getSize(size0);
+          const max0 = Math.max(size0.x, size0.y, size0.z);
+          if (!isFinite(max0) || max0 <= 0) {
+            obj.scale.setScalar(14);
+            return;
+          }
+          obj.scale.setScalar(MAG_TARGET_MAX / max0);
+          obj.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(obj);
+          const center = new THREE.Vector3();
+          box.getCenter(center);
+          obj.position.sub(center);
+          obj.updateMatrixWorld(true);
+        } catch (_) {
+          obj.scale.setScalar(14);
+        }
+      }
+
+      // 切换磁力计元素模型（对应官方 `#element_to_show`）。
+      // 模型名取自官方 `magnetometer.js:838-841` 的 `magModelNames`，与
+      // `assets/inav/models/model_<name>.glb` 一一对应。
+      function setMagModel(modelName) {
+        if (!modelName) modelName = "xyz";
+        magModelName = modelName;
+        // 还没进罗盘模式：只记住名字，ensureCompassMode 时再加载。
+        if (!magWrapper) return;
+        const seq = ++magRequestSeq;
+        const base = "../models/model_" + modelName;
+        function onOk(sceneObj) {
+          if (seq !== magRequestSeq) return;
+          if (magModel) {
+            magWrapper.remove(magModel);
+            magModel = null;
+          }
+          magModel = sceneObj;
+          magModel.rotation.set(0, 0, 0);
+          normalizeMagModel(magModel);
+          magWrapper.add(magModel);
+          applyAttitude();
+        }
+        tryLoad(base + ".glb", onOk, function () {
+          if (seq !== magRequestSeq) return;
+          tryLoad(base + ".gltf", onOk, function () {
+            if (seq !== magRequestSeq) return;
+            // 单个元素缺失不该打断整个预览：飞机与 FC 照常显示。
+            post({ type: "error", message: "Mag model load failed", detail: base });
+          });
+        });
+      }
+
+      function ensureCompassMode() {
+        if (fcWrapper) return;
+        fcWrapper = new THREE.Object3D();
+        fcWrapper.position.set(0, FC_OFFSET_Y, FC_OFFSET_Z);
+        scene.add(fcWrapper);
+        magWrapper = new THREE.Object3D();
+        magWrapper.position.set(MAG_OFFSET_X, FC_OFFSET_Y, FC_OFFSET_Z);
+        scene.add(magWrapper);
+        setMagModel(magModelName);
+        setOverlay("Loading FC model…");
+        const baseFc = "../models/model_fc";
+        tryLoad(baseFc + ".glb",
+          function (sceneObj) {
+            fcModel = sceneObj;
+            fcModel.rotation.set(0, 0, 0);
+            normalizeFcModel(fcModel);
+            fcWrapper.add(fcModel);
+            setOverlay(compassMode ? "Aircraft + FC" : "Ready");
+            applyAttitude();
+            post({ type: "modelLoaded", modelName: "fc", ext: "glb" });
+          },
+          function () {
+            tryLoad(baseFc + ".gltf",
+              function (sceneObj) {
+                fcModel = sceneObj;
+                fcModel.rotation.set(0, 0, 0);
+                normalizeFcModel(fcModel);
+                fcWrapper.add(fcModel);
+                setOverlay(compassMode ? "Aircraft + FC" : "Ready");
+                applyAttitude();
+                post({ type: "modelLoaded", modelName: "fc", ext: "gltf" });
+              },
+              function () {
+                setOverlay("FC model missing, body only");
+                post({ type: "error", message: "FC model load failed", detail: "model_fc.glb/gltf" });
+              }
+            );
+          }
+        );
+      }
+
+      function setAttitude(a) {
+        if (!a) return;
+        const prevRoll = state.rollDeg;
+        const prevPitch = state.pitchDeg;
+        const prevYaw = state.yawDeg;
+        if (typeof a.rollDeg === "number") state.rollDeg = a.rollDeg;
+        if (typeof a.pitchDeg === "number") state.pitchDeg = a.pitchDeg;
+        if (typeof a.yawDeg === "number") state.yawDeg = a.yawDeg;
+        if (typeof a.yawFixDeg === "number") state.yawFixDeg = a.yawFixDeg;
+        const hasBoard = typeof a.boardRollDeg === "number" || typeof a.boardPitchDeg === "number" || typeof a.boardYawDeg === "number";
+        const hasMag = typeof a.magRollDeg === "number" || typeof a.magPitchDeg === "number" || typeof a.magYawDeg === "number";
+        if (hasMag) {
+          if (typeof a.magRollDeg === "number") state.magRollDeg = a.magRollDeg;
+          if (typeof a.magPitchDeg === "number") state.magPitchDeg = a.magPitchDeg;
+          if (typeof a.magYawDeg === "number") state.magYawDeg = a.magYawDeg;
+        }
+        if (hasBoard || hasMag) {
+          compassMode = true;
+          if (typeof a.boardRollDeg === "number") state.boardRollDeg = a.boardRollDeg;
+          if (typeof a.boardPitchDeg === "number") state.boardPitchDeg = a.boardPitchDeg;
+          if (typeof a.boardYawDeg === "number") state.boardYawDeg = a.boardYawDeg;
+          ensureCompassMode();
+        }
+
+        const now = performance.now();
+        // 首帧、断流恢复（切页/重连后第一条）、以及大角度突变时直接对齐：
+        // 这些场景下做平滑会表现为「模型慢慢转过去」，反而更假。
+        const gap = lastAttitudeAt > 0 ? now - lastAttitudeAt : 1e9;
+        if (!attitudeSeen || gap > 400 ||
+            Math.abs(state.rollDeg - smooth.rollDeg) > 60 ||
+            Math.abs(state.pitchDeg - smooth.pitchDeg) > 60 ||
+            Math.abs(shortestDegDelta(smooth.yawDeg, state.yawDeg)) > 90) {
+          snapSmooth();
+          resetVelocity();
+        } else if (gap >= 8 && gap <= 250) {
+          // 低通差分估计角速度：抑制量化噪声，又能在 2~3 个采样内跟上真实转速。
+          const s = gap / 1000;
+          const alpha = 0.55;
+          const vr = (state.rollDeg - prevRoll) / s;
+          const vp = (state.pitchDeg - prevPitch) / s;
+          const vy = shortestDegDelta(prevYaw, state.yawDeg) / s;
+          vel.rollDeg = vel.rollDeg * (1 - alpha) + vr * alpha;
+          vel.pitchDeg = vel.pitchDeg * (1 - alpha) + vp * alpha;
+          vel.yawDeg = vel.yawDeg * (1 - alpha) + vy * alpha;
+          // 装配角是静态配置，不参与预测
+          vel.yawFixDeg = 0;
+        }
+        attitudeSeen = true;
+        lastAttitudeAt = now;
+        // 实际渲染在 animate() 里逐帧推进，这里不再立即 apply。
+      }
+
+      window.inavSetup3d = {
+        setModel: setModel,
+        setMagModel: setMagModel,
+        setAttitude: setAttitude,
+        setCameraControl: function (enabled) {
+          cameraControlEnabled = !!enabled;
+          renderer.domElement.style.cursor = cameraControlEnabled ? "grab" : "default";
+        },
+      };
+
+      // 时间基指数逼近：tau 越小越跟手、越大越平滑。
+      // 45ms 在 20Hz 采样下会额外叠加近一个采样周期的拖尾（实测整机延迟约 100ms），
+      // 现在配合角速度外推把平滑压到 18ms：既保持 60fps 连续，又几乎不增加延迟。
+      const SMOOTH_TAU = 0.018;
+      // 外推窗口上限（秒）：超过一个采样周期太多会「推过头再弹回」。
+      const PREDICT_MAX_S = 0.07;
+      const PREDICT_GAIN = 0.85;
+      const PREDICT_MAX_DEG = 15;
+      let lastFrameTime = 0;
+
+      function predict(target, rate, h) {
+        var d = rate * h * PREDICT_GAIN;
+        if (d > PREDICT_MAX_DEG) d = PREDICT_MAX_DEG;
+        else if (d < -PREDICT_MAX_DEG) d = -PREDICT_MAX_DEG;
+        return target + d;
+      }
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const t = (typeof now === "number" ? now : performance.now()) / 1000;
+        const dt = lastFrameTime > 0 ? Math.min(t - lastFrameTime, 0.1) : 0.016;
+        lastFrameTime = t;
+
+        if (attitudeSeen) {
+          const k = 1 - Math.exp(-dt / SMOOTH_TAU);
+          const nowMs = performance.now();
+          const silentMs = lastAttitudeAt > 0 ? nowMs - lastAttitudeAt : 0;
+          // 断流后逐渐取消外推，让模型回落到最后一次真实采样值。
+          var horizon = Math.min(silentMs, PREDICT_MAX_S * 1000) / 1000;
+          if (silentMs > 200) {
+            horizon *= Math.max(0, 1 - (silentMs - 200) / 300);
+          }
+          const tRoll = predict(state.rollDeg, vel.rollDeg, horizon);
+          const tPitch = predict(state.pitchDeg, vel.pitchDeg, horizon);
+          const tYaw = predict(state.yawDeg, vel.yawDeg, horizon);
+          smooth.rollDeg += (tRoll - smooth.rollDeg) * k;
+          smooth.pitchDeg += (tPitch - smooth.pitchDeg) * k;
+          smooth.yawDeg += shortestDegDelta(smooth.yawDeg, tYaw) * k;
+          smooth.yawFixDeg += (state.yawFixDeg - smooth.yawFixDeg) * k;
+          smooth.boardRollDeg += (state.boardRollDeg - smooth.boardRollDeg) * k;
+          smooth.boardPitchDeg += (state.boardPitchDeg - smooth.boardPitchDeg) * k;
+          smooth.boardYawDeg +=
+            shortestDegDelta(smooth.boardYawDeg, state.boardYawDeg) * k;
+          smooth.magRollDeg += (state.magRollDeg - smooth.magRollDeg) * k;
+          smooth.magPitchDeg += (state.magPitchDeg - smooth.magPitchDeg) * k;
+          smooth.magYawDeg +=
+            shortestDegDelta(smooth.magYawDeg, state.magYawDeg) * k;
+          applyAttitude();
+        }
+        renderer.render(scene, camera);
+      }
+
+      // Boot: 宿主可通过 ?model=xxx 直接指定初始机型。窗口尺寸变化导致
+      // WebView 重载时也会带上同一个 URL，页面首帧即加载正确模型，不再先
+      // 显示 fallback 再等 JS 通道下发（无 query 时行为与 INAV 配置器一致）。
+      try {
+        var initialModel = "fallback";
+        try {
+          var requested = new URLSearchParams(window.location.search).get("model");
+          if (requested) initialModel = requested;
+        } catch (_) {}
+        setModel(initialModel);
+        setOverlay("Ready");
+        post({ type: "sceneReady" });
+        animate();
+      } catch (e) {
+        setOverlay("Init failed");
+        post({ type: "error", message: "Init failed", detail: String(e) });
+      }
+    })();
+  </script>
+</body>
+
+</html>

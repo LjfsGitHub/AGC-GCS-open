@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- 分发方式: app-store, ad-hoc, enterprise, development -->
+    <!-- app-store: 发布到App Store -->
+    <!-- ad-hoc: 内测分发（需要设备UDID，最多100台） -->
+    <!-- enterprise: 企业分发（需要企业账号） -->
+    <!-- development: 开发测试 -->
+    <key>method</key>
+    <string>ad-hoc</string>
+    
+    <!-- Team ID: 在Apple Developer网站查看，格式如: ABC123DEF4 -->
+    <!-- 需要在Xcode中配置签名后，从Xcode项目设置中获取 -->
+    <key>teamID</key>
+    <string>YOUR_TEAM_ID</string>
+    
+    <!-- 是否编译Bitcode（通常设为false） -->
+    <key>compileBitcode</key>
+    <false/>
+    
+    <!-- 是否上传符号文件 -->
+    <key>uploadSymbols</key>
+    <false/>
+    
+    <!-- 是否上传Bitcode -->
+    <key>uploadBitcode</key>
+    <false/>
+    
+    <!-- 签名风格: automatic 或 manual -->
+    <key>signingStyle</key>
+    <string>automatic</string>
+    
+    <!-- 是否仅导出签名应用（不包含资源） -->
+    <key>stripSwiftSymbols</key>
+    <true/>
+    
+    <!-- 分发方式为ad-hoc时，可以指定Provisioning Profile -->
+    <!-- <key>provisioningProfiles</key> -->
+    <!-- <dict> -->
+    <!--     <key>com.agc.groundcontrol</key> -->
+    <!--     <string>Your Provisioning Profile Name</string> -->
+    <!-- </dict> -->
+</dict>
+</plist>
+

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 300 200">
+  <!-- 固定翼机身 -->
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M50 100 L220 100"/>
+  <!-- 机头 -->
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M50 100 L30 90 L50 95 Z"/>
+  <!-- 主翼 -->
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M120 100 L100 70 L140 70 L140 100 Z"/>
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M120 100 L100 130 L140 130 L140 100 Z"/>
+  <!-- Y3垂起 - 3个垂直螺旋桨 -->
+  <circle cx="100" cy="50" r="12" fill="#159E1F" opacity="0.8" stroke="#000" stroke-width="1.5"/>
+  <circle cx="100" cy="50" r="6" fill="#FFF" stroke="#000" stroke-width="1"/>
+  <circle cx="140" cy="50" r="12" fill="#159E1F" opacity="0.8" stroke="#000" stroke-width="1.5"/>
+  <circle cx="140" cy="50" r="6" fill="#FFF" stroke="#000" stroke-width="1"/>
+  <circle cx="120" cy="150" r="12" fill="#159E1F" opacity="0.8" stroke="#000" stroke-width="1.5"/>
+  <circle cx="120" cy="150" r="6" fill="#FFF" stroke="#000" stroke-width="1"/>
+</svg>
+

@@ -1,0 +1,30 @@
+{
+  "ACRO_RP_RATE_TC": {
+    "0.5": "Very Soft",
+    "0.2": "Soft",
+    "0.15": "中",
+    "0.1": "Crisp",
+    "0.05": "Very Crisp"
+  },
+  "ACRO_Y_RATE_TC": {
+    "0.5": "Very Soft",
+    "0.2": "Soft",
+    "0.15": "中",
+    "0.1": "Crisp",
+    "0.05": "Very Crisp"
+  },
+  "MANUAL_STR_EXPO": {
+    "0.1": "极低",
+    "0.2": "低",
+    "0.3": "中",
+    "0.4": "高",
+    "0.5": "极高"
+  },
+  "PILOT_Y_RATE_TC": {
+    "0.5": "Very Soft",
+    "0.2": "Soft",
+    "0.15": "中",
+    "0.1": "Crisp",
+    "0.05": "Very Crisp"
+  }
+}

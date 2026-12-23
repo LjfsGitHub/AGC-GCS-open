@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 300 200">
+  <!-- 机身 -->
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M50 100 L250 100"/>
+  <!-- 机头 -->
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M50 100 L30 90 L50 95 Z"/>
+  <!-- 主翼 -->
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M120 100 L100 70 L140 70 L140 100 Z"/>
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M120 100 L100 130 L140 130 L140 100 Z"/>
+  <!-- V尾 -->
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M230 100 L240 75 L250 100 Z"/>
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M230 100 L240 125 L250 100 Z"/>
+  <!-- 螺旋桨 -->
+  <circle cx="45" cy="95" r="12" fill="#4EC3E8" opacity="0.8" stroke="#000" stroke-width="1.5"/>
+  <circle cx="45" cy="95" r="6" fill="#FFF" stroke="#000" stroke-width="1"/>
+</svg>
+

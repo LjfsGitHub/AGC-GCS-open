@@ -1,0 +1,9 @@
+// macOS DFU 依赖 libusb。开发机请先执行: brew install libusb
+// Apple Silicon 默认路径 /opt/homebrew；Intel 可设置: LIBUSB_ROOT=/usr/local/opt/libusb
+LIBUSB_ROOT = /opt/homebrew/opt/libusb
+HEADER_SEARCH_PATHS = $(inherited) $(LIBUSB_ROOT)/include $(PROJECT_DIR)/Runner $(PROJECT_DIR)/../windows/runner
+LIBRARY_SEARCH_PATHS = $(inherited) $(LIBUSB_ROOT)/lib
+OTHER_LDFLAGS = $(inherited) -lusb-1.0 -framework IOKit -framework CoreFoundation
+GCC_PREPROCESSOR_DEFINITIONS = $(inherited) HAVE_LIBUSB=1
+CLANG_CXX_LANGUAGE_STANDARD = gnu++17
+SWIFT_OBJC_BRIDGING_HEADER = Runner/Runner-Bridging-Header.h

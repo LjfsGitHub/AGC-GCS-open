@@ -1,0 +1,451 @@
+// 注意：此 buildscript 块在新版 Gradle 中已不再使用
+// 版本已在 settings.gradle 的 plugins 块中定义
+// 保留此块仅用于向后兼容，实际不会被执行
+buildscript {
+    ext.kotlin_version = '2.1.0'
+    def flutterStorageBaseUrl = (System.getenv('FLUTTER_STORAGE_BASE_URL') ?: 'https://storage.flutter-io.cn').replaceAll('/+$', '')
+    def flutterEngineMaven = "${flutterStorageBaseUrl}/download.flutter.io"
+    if (flutterStorageBaseUrl.contains('mirrors.tuna.tsinghua.edu.cn/flutter')) {
+        flutterEngineMaven = 'https://storage.flutter-io.cn/download.flutter.io'
+        println "ℹ️ [flutter_maven] buildscript 使用清华 Flutter 资产镜像，Android embedding Maven 切换到: ${flutterEngineMaven}"
+    }
+    repositories {
+        // 腾讯云镜像（优先使用）
+        maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+        // Flutter Android embedding 依赖仓库（镜像优先，官方兜底）
+        maven { url flutterEngineMaven }
+        maven { url 'https://storage.googleapis.com/download.flutter.io' }
+        
+        // 阿里云镜像（备用）
+        maven { url 'https://maven.aliyun.com/repository/public' }
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+        
+        // 官方源（最后备用）
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.13.0'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+    }
+}
+
+allprojects {
+    def flutterStorageBaseUrl = (System.getenv('FLUTTER_STORAGE_BASE_URL') ?: 'https://storage.flutter-io.cn').replaceAll('/+$', '')
+    def flutterEngineMaven = "${flutterStorageBaseUrl}/download.flutter.io"
+    if (flutterStorageBaseUrl.contains('mirrors.tuna.tsinghua.edu.cn/flutter')) {
+        flutterEngineMaven = 'https://storage.flutter-io.cn/download.flutter.io'
+        println "ℹ️ [flutter_maven] allprojects 使用清华 Flutter 资产镜像，Android embedding Maven 切换到: ${flutterEngineMaven}"
+    }
+    repositories {
+        // 国内镜像（优先使用，按速度排序）
+        maven { url 'https://maven.aliyun.com/repository/public' }
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+        maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+        // Flutter Android embedding 依赖仓库（镜像优先，官方兜底）
+        maven { url flutterEngineMaven }
+        maven { url 'https://storage.googleapis.com/download.flutter.io' }
+        
+        // JitPack 仓库（用于 usb-serial-for-android，无国内镜像）
+        maven { url 'https://jitpack.io' }
+        
+        // 官方源（备用）
+        google()
+        mavenCentral()
+    }
+    
+    // 统一所有子项目的 Java 和 Kotlin 版本配置
+    afterEvaluate { project ->
+        // 修复第三方插件缺少 namespace（AGP 8+ 强制要求）
+        // 例如：image_gallery_saver-2.0.3
+        if (project.hasProperty('android') && project.plugins.hasPlugin('com.android.library')) {
+            try {
+                def androidExt = project.extensions.findByName('android')
+                def currentNs = null
+                try {
+                    currentNs = androidExt.namespace
+                } catch (Exception ignored) {
+                    // ignore
+                }
+
+                if (currentNs == null || currentNs.toString().trim().isEmpty()) {
+                    def manifestFile = new File(project.projectDir, "src/main/AndroidManifest.xml")
+                    def namespaceValue = null
+
+                    if (manifestFile.exists()) {
+                        def manifestText = manifestFile.getText('UTF-8')
+                        def matcher = manifestText =~ /package="([^"]+)"/
+                        if (matcher.find()) {
+                            namespaceValue = matcher.group(1)
+                        }
+                    }
+
+                    // 如果 manifest 里也没有 package，使用一个稳定的兜底值（避免非法字符）
+                    if (namespaceValue == null || namespaceValue.toString().trim().isEmpty()) {
+                        def safeName = project.name.replaceAll('[^A-Za-z0-9_]', '_')
+                        namespaceValue = "flutter.plugins.${safeName}"
+                    }
+
+                    androidExt.namespace = namespaceValue
+                    println "✅ [namespace] 已为 ${project.path} 设置 namespace: ${namespaceValue}"
+                }
+            } catch (Exception e) {
+                println "⚠️ [namespace] 无法为 ${project.path} 设置 namespace: ${e}"
+            }
+        }
+
+        // 为所有子项目创建必要的目录（解决 AAR metadata 检查问题）
+        try {
+            if (project.hasProperty('buildDir')) {
+                def buildDir = project.buildDir
+                def intermediatesDir = new File(buildDir, "intermediates")
+                // 创建 aar_metadata_check 目录（debug和release）
+                def aarMetadataCheckDir = new File(intermediatesDir, "aar_metadata_check")
+                def debugDir = new File(aarMetadataCheckDir, "debug")
+                def checkDebugAarMetadataDir = new File(debugDir, "checkDebugAarMetadata")
+                checkDebugAarMetadataDir.mkdirs()
+                def releaseDir = new File(aarMetadataCheckDir, "release")
+                def checkReleaseAarMetadataDir = new File(releaseDir, "checkReleaseAarMetadata")
+                checkReleaseAarMetadataDir.mkdirs()
+                // 创建 annotations_zip 目录
+                def annotationsZipDir = new File(intermediatesDir, "annotations_zip")
+                def annotationsZipDebugDir = new File(annotationsZipDir, "debug")
+                def extractDebugAnnotationsDir = new File(annotationsZipDebugDir, "extractDebugAnnotations")
+                extractDebugAnnotationsDir.mkdirs()
+                // 创建 annotations_typedef_file 目录
+                def annotationsTypedefDir = new File(intermediatesDir, "annotations_typedef_file")
+                def annotationsTypedefDebugDir = new File(annotationsTypedefDir, "debug")
+                def extractTypedefDir = new File(annotationsTypedefDebugDir, "extractDebugAnnotations")
+                extractTypedefDir.mkdirs()
+            }
+        } catch (Exception e) {
+            // 忽略错误
+        }
+        
+        if (project.hasProperty('android')) {
+            project.android {
+                compileOptions {
+                    sourceCompatibility JavaVersion.VERSION_17
+                    targetCompatibility JavaVersion.VERSION_17
+                }
+                
+                testOptions {
+                    unitTests.all {
+                        enabled = false
+                    }
+                }
+                
+                // 禁用 AAR metadata 检查（解决 device_info_plus 等依赖库的兼容性警告）
+                lintOptions {
+                    checkReleaseBuilds false
+                    abortOnError false
+                }
+                
+                // dependenciesInfo 只在 application 项目中可用
+                if (project.plugins.hasPlugin('com.android.application')) {
+                    dependenciesInfo {
+                        includeInApk false
+                        includeInBundle false
+                    }
+                }
+            }
+            
+            // 抑制 Java 版本过时警告（某些第三方依赖仍使用 Java 8）
+            project.tasks.withType(JavaCompile).configureEach {
+                options.compilerArgs += ['-Xlint:-options']
+            }
+        }
+        
+        // 统一所有子项目的 Kotlin JVM 目标版本（包括插件）
+        project.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+            kotlinOptions {
+                jvmTarget = '17'
+            }
+        }
+        
+        // 禁用flutter_libserialport的CMake构建任务（Android平台使用platform channel，不需要此库）
+        if (project.name == 'flutter_libserialport') {
+            project.tasks.configureEach { task ->
+                if (task.name.contains('configureCMake') || task.name.contains('buildCMake')) {
+                    task.enabled = false
+                    println "已禁用flutter_libserialport构建任务: ${task.path}"
+                }
+            }
+        }
+        
+        // 修复flutter_gl插件的namespace问题和compileSdk版本问题
+        if (project.name == 'flutter_gl' && project.hasProperty('android')) {
+            project.android {
+                def manifestFile = new File(project.projectDir, "src/main/AndroidManifest.xml")
+                def namespaceValue = 'io.flutter.plugins.flutter_gl' // 默认值
+                
+                if (manifestFile.exists()) {
+                    def manifestText = manifestFile.text
+                    def matcher = manifestText =~ /package="([^"]+)"/
+                    if (matcher.find()) {
+                        namespaceValue = matcher.group(1)
+                        println "✅ [flutter_gl] 从AndroidManifest.xml读取package: $namespaceValue"
+                    }
+                }
+                
+                // 设置namespace（如果还没有设置）
+                try {
+                    if (namespace == null) {
+                        namespace = namespaceValue
+                        println "✅ [flutter_gl] 已设置namespace: $namespaceValue"
+                    } else {
+                        println "ℹ️ [flutter_gl] namespace已存在: $namespace"
+                    }
+                } catch (Exception e) {
+                    println "⚠️ [flutter_gl] 无法设置namespace: $e"
+                }
+                
+                // 强制设置compileSdk版本（解决lStar属性未找到的问题）
+                try {
+                    compileSdk = 34
+                    println "✅ [flutter_gl] 已设置compileSdk: 34"
+                } catch (Exception e) {
+                    println "⚠️ [flutter_gl] 无法设置compileSdk: $e"
+                }
+                
+                // 确保Kotlin编译选项正确（修复ThreeEgl.Companion错误）
+                compileOptions {
+                    sourceCompatibility JavaVersion.VERSION_17
+                    targetCompatibility JavaVersion.VERSION_17
+                }
+            }
+            
+            // 确保flutter_gl插件使用正确的Kotlin版本（修复ThreeEgl.Companion错误）
+            project.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+                kotlinOptions {
+                    jvmTarget = '17'
+                    // 添加Kotlin兼容性选项
+                    freeCompilerArgs += ['-Xjvm-default=all']
+                }
+            }
+            
+            // 处理 threeegl.aar 依赖问题
+            // 在依赖解析之前检查文件是否存在，如果不存在则尝试从 app 项目复制或提供提示
+            project.afterEvaluate {
+                def threeeglAar = file("${rootProject.projectDir}/app/libs/aars/threeegl.aar")
+                if (!threeeglAar.exists() || threeeglAar.length() == 0) {
+                    println "⚠️ [flutter_gl] threeegl.aar 不存在或为空: ${threeeglAar.absolutePath}"
+                    println "   请运行: scripts/download_threeegl.ps1"
+                    println "   或从 https://github.com/wasabia/flutter_gl 示例项目手动获取"
+                    
+                    // 尝试移除或排除 threeegl 依赖
+                    try {
+                        project.configurations.all { configuration ->
+                            // 移除 threeegl 依赖
+                            configuration.dependencies.removeAll { dep ->
+                                dep.name == 'threeegl' || (dep.hasProperty('group') && dep.group == 'threeegl')
+                            }
+                            // 排除 threeegl
+                            configuration.exclude group: 'threeegl', module: 'threeegl'
+                        }
+                        println "✅ [flutter_gl] 已尝试移除 threeegl 依赖"
+                    } catch (Exception e) {
+                        println "⚠️ [flutter_gl] 无法移除 threeegl 依赖: $e"
+                    }
+                } else {
+                    println "✅ [flutter_gl] 找到 threeegl.aar: ${threeeglAar.absolutePath}"
+                }
+            }
+        }
+
+        // 修复 flutter_vlc_player 7.4.2 在新 Flutter embedding 下的编译错误
+        // 该版本包含已移除的 PluginRegistry.Registrar 兼容入口，这里统一覆盖为 v2 embedding 实现
+        if (project.name == 'flutter_vlc_player') {
+            try {
+                def pluginFile = new File(project.projectDir, "src/main/java/software/solid/fluttervlcplayer/FlutterVlcPlayerPlugin.java")
+                if (pluginFile.exists()) {
+                    def text = pluginFile.getText('UTF-8')
+                    if (text.contains("PluginRegistry.Registrar") || text.contains("registrar.addViewDestroyListener")) {
+                        def patched = '''package software.solid.fluttervlcplayer;
+
+import android.os.Build;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
+
+import io.flutter.FlutterInjector;
+import io.flutter.embedding.engine.plugins.FlutterPlugin;
+import io.flutter.embedding.engine.plugins.activity.ActivityAware;
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding;
+
+public class FlutterVlcPlayerPlugin implements FlutterPlugin, ActivityAware {
+
+    private static FlutterVlcPlayerFactory flutterVlcPlayerFactory;
+    private FlutterPluginBinding flutterPluginBinding;
+
+    private static final String VIEW_TYPE = "flutter_video_plugin/getVideoView";
+
+    public FlutterVlcPlayerPlugin() {
+    }
+
+    @Override
+    public void onAttachedToEngine(@NonNull FlutterPluginBinding binding) {
+        flutterPluginBinding = binding;
+
+        //
+        if (flutterVlcPlayerFactory == null) {
+            final FlutterInjector injector = FlutterInjector.instance();
+            //
+            flutterVlcPlayerFactory =
+                    new FlutterVlcPlayerFactory(
+                            flutterPluginBinding.getBinaryMessenger(),
+                            flutterPluginBinding.getTextureRegistry(),
+                            injector.flutterLoader()::getLookupKeyForAsset,
+                            injector.flutterLoader()::getLookupKeyForAsset
+                    );
+            flutterPluginBinding
+                    .getPlatformViewRegistry()
+                    .registerViewFactory(
+                            VIEW_TYPE,
+                            flutterVlcPlayerFactory
+                    );
+            //
+        }
+        startListening();
+    }
+
+    @Override
+    public void onDetachedFromEngine(@NonNull FlutterPluginBinding binding) {
+        stopListening();
+        //
+
+        flutterPluginBinding = null;
+    }
+
+    @RequiresApi(api = Build.VERSION_CODES.N)
+    @Override
+    public void onAttachedToActivity(@NonNull ActivityPluginBinding binding) {
+    }
+
+    @Override
+    public void onDetachedFromActivityForConfigChanges() {
+    }
+
+    @RequiresApi(api = Build.VERSION_CODES.N)
+    @Override
+    public void onReattachedToActivityForConfigChanges(@NonNull ActivityPluginBinding binding) {
+    }
+
+    @Override
+    public void onDetachedFromActivity() {
+    }
+
+    // extra methods
+
+    private static void startListening() {
+        if (flutterVlcPlayerFactory != null)
+            flutterVlcPlayerFactory.startListening();
+    }
+
+    private static void stopListening() {
+        if (flutterVlcPlayerFactory != null) {
+            flutterVlcPlayerFactory.stopListening();
+            flutterVlcPlayerFactory = null;
+        }
+    }
+}
+'''
+                        pluginFile.write(patched, 'UTF-8')
+                        println "✅ [flutter_vlc_player] 已应用 v2 embedding 兼容补丁"
+                    }
+                }
+            } catch (Exception e) {
+                println "⚠️ [flutter_vlc_player] 自动补丁失败: ${e}"
+            }
+        }
+        
+        // 禁用 AAR metadata 检查任务（解决 device_info_plus 等依赖库的兼容性问题）
+        // 为所有子项目创建必要的输出目录和文件
+        project.tasks.configureEach { task ->
+            if (task.name.contains("checkDebugAarMetadata") || 
+                task.name.contains("checkReleaseAarMetadata")) {
+                // 创建必要的目录（debug和release）
+                task.doFirst {
+                    try {
+                        def buildDir = project.buildDir
+                        def intermediatesDir = new File(buildDir, "intermediates")
+                        def aarMetadataCheckDir = new File(intermediatesDir, "aar_metadata_check")
+                        def debugDir = new File(aarMetadataCheckDir, "debug")
+                        def checkDebugAarMetadataDir = new File(debugDir, "checkDebugAarMetadata")
+                        checkDebugAarMetadataDir.mkdirs()
+                        def releaseDir = new File(aarMetadataCheckDir, "release")
+                        def checkReleaseAarMetadataDir = new File(releaseDir, "checkReleaseAarMetadata")
+                        checkReleaseAarMetadataDir.mkdirs()
+                    } catch (Exception e) {
+                        // 忽略错误
+                    }
+                }
+                // 完全禁用这些检查任务
+                task.enabled = false
+            }
+            if (task.name.contains("extractDebugAnnotations") ||
+                task.name.contains("extractReleaseAnnotations")) {
+                // 为 extract 任务创建必要的输出文件
+                task.doFirst {
+                    try {
+                        // 创建输出目录和文件
+                        def buildDir = project.buildDir
+                        def intermediatesDir = new File(buildDir, "intermediates")
+                        
+                        // 创建 typedefs.txt 文件
+                        def annotationsDir = new File(intermediatesDir, "annotations_typedef_file")
+                        def extractDir = new File(annotationsDir, task.name.contains("Debug") ? "debug" : "release")
+                        def extractAnnotationsDir = new File(extractDir, "extractDebugAnnotations")
+                        extractAnnotationsDir.mkdirs()
+                        
+                        def typedefsFile = new File(extractAnnotationsDir, "typedefs.txt")
+                        if (typedefsFile.exists() && typedefsFile.isDirectory()) {
+                            typedefsFile.deleteDir()
+                        }
+                        if (!typedefsFile.exists()) {
+                            typedefsFile.createNewFile()
+                        }
+                        
+                        // 创建 annotations.zip 文件
+                        def annotationsZipDir = new File(intermediatesDir, "annotations_zip")
+                        def annotationsZipExtractDir = new File(annotationsZipDir, task.name.contains("Debug") ? "debug" : "release")
+                        def annotationsZipSubDir = new File(annotationsZipExtractDir, "extractDebugAnnotations")
+                        annotationsZipSubDir.mkdirs()
+                        def annotationsZipFile = new File(annotationsZipSubDir, "annotations.zip")
+                        // 如果存在但它是目录，删除它
+                        if (annotationsZipFile.exists()) {
+                            if (annotationsZipFile.isDirectory()) {
+                                annotationsZipFile.deleteDir()
+                            } else {
+                                annotationsZipFile.delete()
+                            }
+                        }
+                        // 确保父目录存在
+                        annotationsZipFile.parentFile.mkdirs()
+                        // 创建空文件
+                        annotationsZipFile.createNewFile()
+                    } catch (Exception e) {
+                        // 忽略错误，继续构建
+                    }
+                }
+            }
+        }
+    }
+}
+
+// 注释掉 buildDir 配置以避免跨驱动器路径问题（项目在 D 盘，Pub Cache 在 C 盘）
+// rootProject.buildDir = '../build'
+// subprojects {
+//     project.buildDir = "${rootProject.buildDir}/${project.name}"
+// }
+subprojects {
+    project.evaluationDependsOn(':app')
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}
+

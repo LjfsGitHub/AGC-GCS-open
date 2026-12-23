@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 仅用于 Manifest USB_DEVICE_ATTACHED：系统「用哪个 App 打开」弹窗。
+     只匹配 UVC 视频采集卡，避免 WiFi 网卡 / 串口 / DFU 等设备误弹。
+     其它 USB 类型仍由 App 运行时的 BroadcastReceiver 处理（不触发系统选择弹窗）。 -->
+<resources>
+    <!-- UVC 标准类（HDMI/AV 采集卡、大部分 USB 摄像头） -->
+    <usb-device class="14" />
+
+    <!-- 部分采集卡顶层 class 非 14，按常见芯片 VID 匹配 -->
+    <usb-device vendor-id="534D" /> <!-- MACROSILICON，如 AV TO USB2.0 -->
+    <usb-device vendor-id="EB1A" /> <!-- EMPIA -->
+    <usb-device vendor-id="1B3F" /> <!-- Genesys Logic -->
+    <usb-device vendor-id="0AC8" /> <!-- Z-Star -->
+</resources>

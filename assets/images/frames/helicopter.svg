@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 200 200">
+    <!-- 主旋翼 -->
+    <rect x="20" y="25" width="160" height="8" rx="2" fill="#159E1F" stroke="#000" stroke-width="1.5"/>
+    <!-- 旋翼头 -->
+    <circle cx="100" cy="35" r="8" fill="#4EC3E8" stroke="#000" stroke-width="1.5"/>
+    <!-- 机身 -->
+    <ellipse cx="100" cy="100" rx="20" ry="55" fill="#4EC3E8" stroke="#000" stroke-width="1.5"/>
+    <!-- 驾驶舱窗户 -->
+    <ellipse cx="100" cy="75" rx="12" ry="18" fill="#FFF" stroke="#000" stroke-width="1"/>
+    <!-- 尾梁 -->
+    <rect x="95" y="145" width="10" height="40" fill="#159E1F" stroke="#000" stroke-width="1.5"/>
+    <!-- 尾桨 -->
+    <rect x="88" y="180" width="24" height="6" rx="1" fill="#159E1F" stroke="#000" stroke-width="1.5"/>
+    <!-- 尾桨中心 -->
+    <circle cx="100" cy="183" r="5" fill="#4EC3E8" stroke="#000" stroke-width="1.5"/>
+    <!-- 滑橇 -->
+    <path d="M70 155 L50 165 L50 170 L150 170 L150 165 L130 155" fill="none" stroke="#000" stroke-width="2"/>
+    <path d="M75 155 L60 165" fill="none" stroke="#000" stroke-width="2"/>
+    <path d="M125 155 L140 165" fill="none" stroke="#000" stroke-width="2"/>
+    <!-- 滑橇支撑 -->
+    <line x1="85" y1="145" x2="70" y2="155" stroke="#000" stroke-width="2"/>
+    <line x1="115" y1="145" x2="130" y2="155" stroke="#000" stroke-width="2"/>
+</svg>

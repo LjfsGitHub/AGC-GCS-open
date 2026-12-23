@@ -1,0 +1,1152 @@
+{
+  "updatedAt": "2026-06-15T07:37:49Z",
+  "source": "https://doc.example.com/books",
+  "categories": [
+    {
+      "id": "agc_fc",
+      "label": "AGC 飞控说明书",
+      "books": [
+        {
+          "slug": "aet-h743-airagc",
+          "title": "AET-H743-AIR飞控AGC调参指南",
+          "url": "https://doc.example.com/books/aet-h743-airagc",
+          "category": "agc_fc",
+          "pages": [
+            {
+              "title": "AET-H743air说明书",
+              "url": "https://doc.example.com/books/aet-h743-airagc/page/aet-h743air"
+            },
+            {
+              "title": "H743AIR通过AGC地面站调试Y3垂直起降固定翼操作流程",
+              "url": "https://doc.example.com/books/aet-h743-airagc/page/h743airagcy3"
+            },
+            {
+              "title": "以下内容为使用AGC快速调参数，当你学会快速调参以及原理，你就可以从网络下载配置使用别人的参数",
+              "url": "https://doc.example.com/books/aet-h743-airagc/page/agc-NlG"
+            },
+            {
+              "title": "以下内容为使用AGC手动调参教程",
+              "url": "https://doc.example.com/books/aet-h743-airagc/page/agc"
+            },
+            {
+              "title": "倾转舵机注意事项",
+              "url": "https://doc.example.com/books/aet-h743-airagc/page/d3d94"
+            },
+            {
+              "title": "基础设置 \t固定翼    Y3垂起参数说明",
+              "url": "https://doc.example.com/books/aet-h743-airagc/page/y3"
+            },
+            {
+              "title": "第一章：垂起设置",
+              "url": "https://doc.example.com/books/aet-h743-airagc/page/a0a08"
+            },
+            {
+              "title": "第三章：通道配置、舵机设置及检查、电调校准",
+              "url": "https://doc.example.com/books/aet-h743-airagc/page/aab32"
+            },
+            {
+              "title": "第二章：通道设置、解锁自检设置",
+              "url": "https://doc.example.com/books/aet-h743-airagc/page/cfa08"
+            },
+            {
+              "title": "第五章空速计设置",
+              "url": "https://doc.example.com/books/aet-h743-airagc/page/68ce1"
+            },
+            {
+              "title": "第六章：垂起、切换、固定翼测试",
+              "url": "https://doc.example.com/books/aet-h743-airagc/page/115f8"
+            },
+            {
+              "title": "第四章：垂起倾转、多轴、返航相关参数设置",
+              "url": "https://doc.example.com/books/aet-h743-airagc/page/eae27"
+            },
+            {
+              "title": "装机+校准",
+              "url": "https://doc.example.com/books/aet-h743-airagc/page/76479"
+            },
+            {
+              "title": "设备接线+设置解锁+模式",
+              "url": "https://doc.example.com/books/aet-h743-airagc/page/82161"
+            }
+          ]
+        },
+        {
+          "slug": "aet-h743basicagc",
+          "title": "AET-H743basic使用AGC调参说明",
+          "url": "https://doc.example.com/books/aet-h743basicagc",
+          "category": "agc_fc",
+          "pages": [
+            {
+              "title": "H743飞控示例图",
+              "url": "https://doc.example.com/books/aet-h743basicagc/page/h743"
+            },
+            {
+              "title": "OSD布局调整设置",
+              "url": "https://doc.example.com/books/aet-h743basicagc/page/osd"
+            },
+            {
+              "title": "RSSI设置",
+              "url": "https://doc.example.com/books/aet-h743basicagc/page/rssi"
+            },
+            {
+              "title": "WS2812可编程灯条的使用及设置",
+              "url": "https://doc.example.com/books/aet-h743basicagc/page/ws2812"
+            },
+            {
+              "title": "全部参数表",
+              "url": "https://doc.example.com/books/aet-h743basicagc/page/598b3"
+            },
+            {
+              "title": "基础 调参",
+              "url": "https://doc.example.com/books/aet-h743basicagc/page/e1e32"
+            },
+            {
+              "title": "无法识别DFU模式",
+              "url": "https://doc.example.com/books/aet-h743basicagc/page/dfu"
+            },
+            {
+              "title": "板载蓝牙数传连接",
+              "url": "https://doc.example.com/books/aet-h743basicagc/page/428fc"
+            },
+            {
+              "title": "空速计的连接与设置使用",
+              "url": "https://doc.example.com/books/aet-h743basicagc/page/38b3e"
+            },
+            {
+              "title": "舵机及电调设置",
+              "url": "https://doc.example.com/books/aet-h743basicagc/page/9fc3d"
+            },
+            {
+              "title": "遥控器校准",
+              "url": "https://doc.example.com/books/aet-h743basicagc/page/d947b"
+            },
+            {
+              "title": "飞控刷写固件（默认ap）",
+              "url": "https://doc.example.com/books/aet-h743basicagc/page/ap"
+            },
+            {
+              "title": "飞控接线",
+              "url": "https://doc.example.com/books/aet-h743basicagc/page/f2fc9"
+            },
+            {
+              "title": "飞行姿态",
+              "url": "https://doc.example.com/books/aet-h743basicagc/page/903ce"
+            }
+          ]
+        },
+        {
+          "slug": "aet-u7agc",
+          "title": "AET-U7行业飞控AGC调参说明",
+          "url": "https://doc.example.com/books/aet-u7agc",
+          "category": "agc_fc",
+          "pages": [
+            {
+              "title": "固定翼",
+              "url": "https://doc.example.com/books/aet-u7agc/page/20f07"
+            },
+            {
+              "title": "多旋翼",
+              "url": "https://doc.example.com/books/aet-u7agc/page/25ddc"
+            }
+          ]
+        },
+        {
+          "slug": "aet-f405agc",
+          "title": "aet-f405agc",
+          "url": "https://doc.example.com/books/aet-f405agc",
+          "category": "agc_fc",
+          "pages": [
+            {
+              "title": "第3节  RSSI设置",
+              "url": "https://doc.example.com/books/aet-f405agc/page/3-rssi"
+            },
+            {
+              "title": "第7章  其他常用设置",
+              "url": "https://doc.example.com/books/aet-f405agc/page/7"
+            },
+            {
+              "title": "第一章：飞控固件刷写",
+              "url": "https://doc.example.com/books/aet-f405agc/page/0f28b"
+            },
+            {
+              "title": "第三章：基础调参",
+              "url": "https://doc.example.com/books/aet-f405agc/page/20f07"
+            },
+            {
+              "title": "第二章：飞控接线",
+              "url": "https://doc.example.com/books/aet-f405agc/page/140f6"
+            },
+            {
+              "title": "第五章  OSD布局调整设置",
+              "url": "https://doc.example.com/books/aet-f405agc/page/osd"
+            },
+            {
+              "title": "第四章 全部参数表",
+              "url": "https://doc.example.com/books/aet-f405agc/page/7d04b"
+            },
+            {
+              "title": "飞控介绍",
+              "url": "https://doc.example.com/books/aet-f405agc/page/32bb9"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fc_hardware",
+      "label": "飞控硬件文档",
+      "books": [
+        {
+          "slug": "aet-f405",
+          "title": "AET-F405飞控调参指南",
+          "url": "https://doc.example.com/books/aet-f405",
+          "category": "fc_hardware",
+          "pages": [
+            {
+              "title": "AET-405A飞控使用Sbus接收机特别说明",
+              "url": "https://doc.example.com/books/aet-f405/page/aet-405asbus"
+            },
+            {
+              "title": "快速调参手稿",
+              "url": "https://doc.example.com/books/aet-f405/page/d9640"
+            },
+            {
+              "title": "第一章：飞控固件刷写",
+              "url": "https://doc.example.com/books/aet-f405/page/218a0"
+            },
+            {
+              "title": "第七章：飞行模式设置",
+              "url": "https://doc.example.com/books/aet-f405/page/14294"
+            },
+            {
+              "title": "第三章：基础调参-六面校准、指南针、舵机电机设置",
+              "url": "https://doc.example.com/books/aet-f405/page/3c59d"
+            },
+            {
+              "title": "第九章：OSD布局调整设置",
+              "url": "https://doc.example.com/books/aet-f405/page/osd"
+            },
+            {
+              "title": "第二章：飞控接线",
+              "url": "https://doc.example.com/books/aet-f405/page/fc221"
+            },
+            {
+              "title": "第五章：遥控器校准",
+              "url": "https://doc.example.com/books/aet-f405/page/55a7c"
+            },
+            {
+              "title": "第八章：全部参数表设置",
+              "url": "https://doc.example.com/books/aet-f405/page/36366"
+            },
+            {
+              "title": "第六章：飞控朝向及姿态显示检查",
+              "url": "https://doc.example.com/books/aet-f405/page/5737c"
+            },
+            {
+              "title": "第十一章：板载蓝牙数传连接",
+              "url": "https://doc.example.com/books/aet-f405/page/aab32"
+            },
+            {
+              "title": "第十三章：空速计的连接与设置使用",
+              "url": "https://doc.example.com/books/aet-f405/page/b83aa"
+            },
+            {
+              "title": "第十二章：RSSI设置",
+              "url": "https://doc.example.com/books/aet-f405/page/rssi"
+            },
+            {
+              "title": "第十五章：WS2812可编程灯条的使用及设置",
+              "url": "https://doc.example.com/books/aet-f405/page/ws2812"
+            },
+            {
+              "title": "第十四章：调整巡航油门",
+              "url": "https://doc.example.com/books/aet-f405/page/2050e"
+            },
+            {
+              "title": "第十章：电调油门行程校准",
+              "url": "https://doc.example.com/books/aet-f405/page/28dd2"
+            },
+            {
+              "title": "第四章：接收机、GPS、图传、蓝牙及数传设置",
+              "url": "https://doc.example.com/books/aet-f405/page/gps"
+            },
+            {
+              "title": "飞蛋AET F405飞控使用大疆天空端6P线直插 使用DJI FPV2遥控器对应模式及参数设置补充说明",
+              "url": "https://doc.example.com/books/aet-f405/page/aet-f4056p-dji-fpv2"
+            }
+          ]
+        },
+        {
+          "slug": "aet-h743-basic-ardupolit",
+          "title": "AET-H743-Basic 飞控 - ArduPolit固件调参指南",
+          "url": "https://doc.example.com/books/aet-h743-basic-ardupolit",
+          "category": "fc_hardware",
+          "pages": [
+            {
+              "title": "AET-H743飞控如何切换两路摄像头",
+              "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/aet-h743"
+            },
+            {
+              "title": "快速调参手稿",
+              "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/3c778"
+            },
+            {
+              "title": "第一章：固件刷写",
+              "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/75887"
+            },
+            {
+              "title": "第七章 板载蓝牙数传连接",
+              "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/bca82"
+            },
+            {
+              "title": "第三章：基础调参",
+              "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/32bb9"
+            },
+            {
+              "title": "第九章  空速计的连接与设置使用",
+              "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/0f49c"
+            },
+            {
+              "title": "第二章：飞控接线",
+              "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/ac627"
+            },
+            {
+              "title": "第五章  OSD布局调整设置",
+              "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/osd"
+            },
+            {
+              "title": "第八章  RSSI设置",
+              "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/rssi"
+            },
+            {
+              "title": "第六章  电调油门行程校准",
+              "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/3cf16"
+            },
+            {
+              "title": "第十一章  WS2812可编程灯条的使用及设置",
+              "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/ws2812"
+            },
+            {
+              "title": "第十章 调整巡航油门",
+              "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/07cdf"
+            },
+            {
+              "title": "第四章：全部参数表",
+              "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/24b16"
+            },
+            {
+              "title": "飞蛋AET-H743-BASIC 如何使用蓝牙连接QGC/MP地面站",
+              "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/aet-h743-basic-qgcmp"
+            }
+          ]
+        },
+        {
+          "slug": "aet-h743-basic-inav",
+          "title": "AET-H743-Basic 飞控 - INAV固件调参指南",
+          "url": "https://doc.example.com/books/aet-h743-basic-inav",
+          "category": "fc_hardware",
+          "pages": [
+            {
+              "title": "【社区贡献文档】飞蛋 AET-H743-Basic 飞控 INAV 简易调参流程",
+              "url": "https://doc.example.com/books/aet-h743-basic-inav/page/aet-h743-basic-inav"
+            },
+            {
+              "title": "常见问题",
+              "url": "https://doc.example.com/books/aet-h743-basic-inav/page/3dd48"
+            },
+            {
+              "title": "接线图和接线说明",
+              "url": "https://doc.example.com/books/aet-h743-basic-inav/page/274ad"
+            },
+            {
+              "title": "飞蛋AET-H743-BASIC 下载INAV固件及Ardupilot固件及地面站",
+              "url": "https://doc.example.com/books/aet-h743-basic-inav/page/aet-h743-basic-inavardupilot"
+            }
+          ]
+        },
+        {
+          "slug": "aet-h743-basic",
+          "title": "AET-H743-Basic飞控硬件说明",
+          "url": "https://doc.example.com/books/aet-h743-basic",
+          "category": "fc_hardware",
+          "pages": [
+            {
+              "title": "供电逻辑说明",
+              "url": "https://doc.example.com/books/aet-h743-basic/page/bcbe3"
+            },
+            {
+              "title": "参考资料及附录",
+              "url": "https://doc.example.com/books/aet-h743-basic/page/4734b"
+            },
+            {
+              "title": "外设连接参考图",
+              "url": "https://doc.example.com/books/aet-h743-basic/page/d9d4f"
+            },
+            {
+              "title": "引脚映射全览",
+              "url": "https://doc.example.com/books/aet-h743-basic/page/f770b"
+            },
+            {
+              "title": "硬件配置",
+              "url": "https://doc.example.com/books/aet-h743-basic/page/e1e32"
+            }
+          ]
+        },
+        {
+          "slug": "aet-h743-ch4",
+          "title": "AET-H743-CH4 穿越机飞控",
+          "url": "https://doc.example.com/books/aet-h743-ch4",
+          "category": "fc_hardware",
+          "pages": [
+            {
+              "title": "AET-H743-CH4飞控无画面无osd",
+              "url": "https://doc.example.com/books/aet-h743-ch4/page/aet-h743-ch4osd"
+            },
+            {
+              "title": "产品简介",
+              "url": "https://doc.example.com/books/aet-h743-ch4/page/0e019"
+            },
+            {
+              "title": "固件下载",
+              "url": "https://doc.example.com/books/aet-h743-ch4/page/d9640"
+            },
+            {
+              "title": "安装示意",
+              "url": "https://doc.example.com/books/aet-h743-ch4/page/7f6ff"
+            },
+            {
+              "title": "飞控端口详解",
+              "url": "https://doc.example.com/books/aet-h743-ch4/page/d6459"
+            }
+          ]
+        },
+        {
+          "slug": "aet-rid",
+          "title": "AET-RID模块",
+          "url": "https://doc.example.com/books/aet-rid",
+          "category": "fc_hardware",
+          "pages": [
+            {
+              "title": "使用飞蛋AGC地面站开启RID",
+              "url": "https://doc.example.com/books/aet-rid/page/agcrid"
+            },
+            {
+              "title": "前期配置-通过MissionPianner和飞蛋AGC开启飞蛋科技RID功能",
+              "url": "https://doc.example.com/books/aet-rid/page/missionpianneragcrid"
+            }
+          ]
+        },
+        {
+          "slug": "aet-u7missionplanner",
+          "title": "AET-U7行业飞控多轴调参说明（Missionplanner）",
+          "url": "https://doc.example.com/books/aet-u7missionplanner",
+          "category": "fc_hardware",
+          "pages": [
+            {
+              "title": "第一章：固件刷写",
+              "url": "https://doc.example.com/books/aet-u7missionplanner/page/82aa4"
+            },
+            {
+              "title": "第三章 基础调参",
+              "url": "https://doc.example.com/books/aet-u7missionplanner/page/d81f9"
+            },
+            {
+              "title": "第二章 飞控接口示意图（接线说明）",
+              "url": "https://doc.example.com/books/aet-u7missionplanner/page/ad13a"
+            },
+            {
+              "title": "飞蛋U7飞控硬件说明",
+              "url": "https://doc.example.com/books/aet-u7missionplanner/page/u7"
+            }
+          ]
+        },
+        {
+          "slug": "aet-h743-basicardupiloty3",
+          "title": "飞蛋AET-H743-BASIC使用Ardupilot固件Y3调参指南",
+          "url": "https://doc.example.com/books/aet-h743-basicardupiloty3",
+          "category": "fc_hardware",
+          "pages": [
+            {
+              "title": "常见问题",
+              "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/eccbc"
+            },
+            {
+              "title": "第一章：飞控校准、罗盘校准",
+              "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/47d1e"
+            },
+            {
+              "title": "第七章：空速计设置",
+              "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/eb163"
+            },
+            {
+              "title": "第三章：垂起设置",
+              "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/e2c0b"
+            },
+            {
+              "title": "第二章：遥控器校准",
+              "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/555d6"
+            },
+            {
+              "title": "第五章：通道配置、舵机设置及检查、电调校准",
+              "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/4c56f"
+            },
+            {
+              "title": "第八章：垂起、切换、固定翼测试",
+              "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/06138"
+            },
+            {
+              "title": "第六章：垂起倾转、多轴、返航相关参数设置",
+              "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/816b1"
+            },
+            {
+              "title": "第四章：通道设置、解锁自检设置",
+              "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/274ad"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sensor_accessory",
+      "label": "传感器与配件",
+      "books": [
+        {
+          "slug": "aet-gnss01-gnss",
+          "title": "AET-GNSS01 GNSS与罗盘模块",
+          "url": "https://doc.example.com/books/aet-gnss01-gnss",
+          "category": "sensor_accessory",
+          "pages": [
+            {
+              "title": "AET-GNSS01 GNSS与罗盘模块",
+              "url": "https://doc.example.com/books/aet-gnss01-gnss/page/aet-gnss01-gnss"
+            }
+          ]
+        },
+        {
+          "slug": "aet-neo-m9ngps",
+          "title": "AET-NEO-M9N行业GPS",
+          "url": "https://doc.example.com/books/aet-neo-m9ngps",
+          "category": "sensor_accessory",
+          "pages": [
+            {
+              "title": "行业GPS-CAN设置说明",
+              "url": "https://doc.example.com/books/aet-neo-m9ngps/page/gps-can"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "label": "其他文档",
+      "books": [
+        {
+          "slug": "c058f",
+          "title": "常见问题",
+          "url": "https://doc.example.com/books/c058f",
+          "category": "other",
+          "pages": [
+            {
+              "title": "如何使用9vsw控制图传开关",
+              "url": "https://doc.example.com/books/c058f/page/9vsw"
+            }
+          ]
+        },
+        {
+          "slug": "37bc2",
+          "title": "空速计使用说明",
+          "url": "https://doc.example.com/books/37bc2",
+          "category": "other",
+          "pages": [
+            {
+              "title": "空速计使用说明-飞蛋行业、进阶版本&FAPPLE空速计",
+              "url": "https://doc.example.com/books/37bc2/page/fapple"
+            }
+          ]
+        },
+        {
+          "slug": "efe93",
+          "title": "飞控常见问题",
+          "url": "https://doc.example.com/books/efe93",
+          "category": "other",
+          "pages": [
+            {
+              "title": "MP地面站显示Logging Failed",
+              "url": "https://doc.example.com/books/efe93/page/mplogging-failed"
+            },
+            {
+              "title": "飞蛋AET-H743-BASIC 安装驱动以及烧录固件",
+              "url": "https://doc.example.com/books/efe93/page/aet-h743-basic-het"
+            },
+            {
+              "title": "飞蛋AET-H743-BASIC 连接电脑没有串口显示",
+              "url": "https://doc.example.com/books/efe93/page/aet-h743-basic"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "books": [
+    {
+      "slug": "37bc2",
+      "title": "空速计使用说明",
+      "url": "https://doc.example.com/books/37bc2",
+      "category": "other",
+      "pages": [
+        {
+          "title": "空速计使用说明-飞蛋行业、进阶版本&FAPPLE空速计",
+          "url": "https://doc.example.com/books/37bc2/page/fapple"
+        }
+      ]
+    },
+    {
+      "slug": "aet-f405",
+      "title": "AET-F405飞控调参指南",
+      "url": "https://doc.example.com/books/aet-f405",
+      "category": "fc_hardware",
+      "pages": [
+        {
+          "title": "AET-405A飞控使用Sbus接收机特别说明",
+          "url": "https://doc.example.com/books/aet-f405/page/aet-405asbus"
+        },
+        {
+          "title": "快速调参手稿",
+          "url": "https://doc.example.com/books/aet-f405/page/d9640"
+        },
+        {
+          "title": "第一章：飞控固件刷写",
+          "url": "https://doc.example.com/books/aet-f405/page/218a0"
+        },
+        {
+          "title": "第七章：飞行模式设置",
+          "url": "https://doc.example.com/books/aet-f405/page/14294"
+        },
+        {
+          "title": "第三章：基础调参-六面校准、指南针、舵机电机设置",
+          "url": "https://doc.example.com/books/aet-f405/page/3c59d"
+        },
+        {
+          "title": "第九章：OSD布局调整设置",
+          "url": "https://doc.example.com/books/aet-f405/page/osd"
+        },
+        {
+          "title": "第二章：飞控接线",
+          "url": "https://doc.example.com/books/aet-f405/page/fc221"
+        },
+        {
+          "title": "第五章：遥控器校准",
+          "url": "https://doc.example.com/books/aet-f405/page/55a7c"
+        },
+        {
+          "title": "第八章：全部参数表设置",
+          "url": "https://doc.example.com/books/aet-f405/page/36366"
+        },
+        {
+          "title": "第六章：飞控朝向及姿态显示检查",
+          "url": "https://doc.example.com/books/aet-f405/page/5737c"
+        },
+        {
+          "title": "第十一章：板载蓝牙数传连接",
+          "url": "https://doc.example.com/books/aet-f405/page/aab32"
+        },
+        {
+          "title": "第十三章：空速计的连接与设置使用",
+          "url": "https://doc.example.com/books/aet-f405/page/b83aa"
+        },
+        {
+          "title": "第十二章：RSSI设置",
+          "url": "https://doc.example.com/books/aet-f405/page/rssi"
+        },
+        {
+          "title": "第十五章：WS2812可编程灯条的使用及设置",
+          "url": "https://doc.example.com/books/aet-f405/page/ws2812"
+        },
+        {
+          "title": "第十四章：调整巡航油门",
+          "url": "https://doc.example.com/books/aet-f405/page/2050e"
+        },
+        {
+          "title": "第十章：电调油门行程校准",
+          "url": "https://doc.example.com/books/aet-f405/page/28dd2"
+        },
+        {
+          "title": "第四章：接收机、GPS、图传、蓝牙及数传设置",
+          "url": "https://doc.example.com/books/aet-f405/page/gps"
+        },
+        {
+          "title": "飞蛋AET F405飞控使用大疆天空端6P线直插 使用DJI FPV2遥控器对应模式及参数设置补充说明",
+          "url": "https://doc.example.com/books/aet-f405/page/aet-f4056p-dji-fpv2"
+        }
+      ]
+    },
+    {
+      "slug": "aet-f405agc",
+      "title": "aet-f405agc",
+      "url": "https://doc.example.com/books/aet-f405agc",
+      "category": "agc_fc",
+      "pages": [
+        {
+          "title": "第3节  RSSI设置",
+          "url": "https://doc.example.com/books/aet-f405agc/page/3-rssi"
+        },
+        {
+          "title": "第7章  其他常用设置",
+          "url": "https://doc.example.com/books/aet-f405agc/page/7"
+        },
+        {
+          "title": "第一章：飞控固件刷写",
+          "url": "https://doc.example.com/books/aet-f405agc/page/0f28b"
+        },
+        {
+          "title": "第三章：基础调参",
+          "url": "https://doc.example.com/books/aet-f405agc/page/20f07"
+        },
+        {
+          "title": "第二章：飞控接线",
+          "url": "https://doc.example.com/books/aet-f405agc/page/140f6"
+        },
+        {
+          "title": "第五章  OSD布局调整设置",
+          "url": "https://doc.example.com/books/aet-f405agc/page/osd"
+        },
+        {
+          "title": "第四章 全部参数表",
+          "url": "https://doc.example.com/books/aet-f405agc/page/7d04b"
+        },
+        {
+          "title": "飞控介绍",
+          "url": "https://doc.example.com/books/aet-f405agc/page/32bb9"
+        }
+      ]
+    },
+    {
+      "slug": "aet-gnss01-gnss",
+      "title": "AET-GNSS01 GNSS与罗盘模块",
+      "url": "https://doc.example.com/books/aet-gnss01-gnss",
+      "category": "sensor_accessory",
+      "pages": [
+        {
+          "title": "AET-GNSS01 GNSS与罗盘模块",
+          "url": "https://doc.example.com/books/aet-gnss01-gnss/page/aet-gnss01-gnss"
+        }
+      ]
+    },
+    {
+      "slug": "aet-h743-airagc",
+      "title": "AET-H743-AIR飞控AGC调参指南",
+      "url": "https://doc.example.com/books/aet-h743-airagc",
+      "category": "agc_fc",
+      "pages": [
+        {
+          "title": "AET-H743air说明书",
+          "url": "https://doc.example.com/books/aet-h743-airagc/page/aet-h743air"
+        },
+        {
+          "title": "H743AIR通过AGC地面站调试Y3垂直起降固定翼操作流程",
+          "url": "https://doc.example.com/books/aet-h743-airagc/page/h743airagcy3"
+        },
+        {
+          "title": "以下内容为使用AGC快速调参数，当你学会快速调参以及原理，你就可以从网络下载配置使用别人的参数",
+          "url": "https://doc.example.com/books/aet-h743-airagc/page/agc-NlG"
+        },
+        {
+          "title": "以下内容为使用AGC手动调参教程",
+          "url": "https://doc.example.com/books/aet-h743-airagc/page/agc"
+        },
+        {
+          "title": "倾转舵机注意事项",
+          "url": "https://doc.example.com/books/aet-h743-airagc/page/d3d94"
+        },
+        {
+          "title": "基础设置 \t固定翼    Y3垂起参数说明",
+          "url": "https://doc.example.com/books/aet-h743-airagc/page/y3"
+        },
+        {
+          "title": "第一章：垂起设置",
+          "url": "https://doc.example.com/books/aet-h743-airagc/page/a0a08"
+        },
+        {
+          "title": "第三章：通道配置、舵机设置及检查、电调校准",
+          "url": "https://doc.example.com/books/aet-h743-airagc/page/aab32"
+        },
+        {
+          "title": "第二章：通道设置、解锁自检设置",
+          "url": "https://doc.example.com/books/aet-h743-airagc/page/cfa08"
+        },
+        {
+          "title": "第五章空速计设置",
+          "url": "https://doc.example.com/books/aet-h743-airagc/page/68ce1"
+        },
+        {
+          "title": "第六章：垂起、切换、固定翼测试",
+          "url": "https://doc.example.com/books/aet-h743-airagc/page/115f8"
+        },
+        {
+          "title": "第四章：垂起倾转、多轴、返航相关参数设置",
+          "url": "https://doc.example.com/books/aet-h743-airagc/page/eae27"
+        },
+        {
+          "title": "装机+校准",
+          "url": "https://doc.example.com/books/aet-h743-airagc/page/76479"
+        },
+        {
+          "title": "设备接线+设置解锁+模式",
+          "url": "https://doc.example.com/books/aet-h743-airagc/page/82161"
+        }
+      ]
+    },
+    {
+      "slug": "aet-h743-basic",
+      "title": "AET-H743-Basic飞控硬件说明",
+      "url": "https://doc.example.com/books/aet-h743-basic",
+      "category": "fc_hardware",
+      "pages": [
+        {
+          "title": "供电逻辑说明",
+          "url": "https://doc.example.com/books/aet-h743-basic/page/bcbe3"
+        },
+        {
+          "title": "参考资料及附录",
+          "url": "https://doc.example.com/books/aet-h743-basic/page/4734b"
+        },
+        {
+          "title": "外设连接参考图",
+          "url": "https://doc.example.com/books/aet-h743-basic/page/d9d4f"
+        },
+        {
+          "title": "引脚映射全览",
+          "url": "https://doc.example.com/books/aet-h743-basic/page/f770b"
+        },
+        {
+          "title": "硬件配置",
+          "url": "https://doc.example.com/books/aet-h743-basic/page/e1e32"
+        }
+      ]
+    },
+    {
+      "slug": "aet-h743-basic-ardupolit",
+      "title": "AET-H743-Basic 飞控 - ArduPolit固件调参指南",
+      "url": "https://doc.example.com/books/aet-h743-basic-ardupolit",
+      "category": "fc_hardware",
+      "pages": [
+        {
+          "title": "AET-H743飞控如何切换两路摄像头",
+          "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/aet-h743"
+        },
+        {
+          "title": "快速调参手稿",
+          "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/3c778"
+        },
+        {
+          "title": "第一章：固件刷写",
+          "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/75887"
+        },
+        {
+          "title": "第七章 板载蓝牙数传连接",
+          "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/bca82"
+        },
+        {
+          "title": "第三章：基础调参",
+          "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/32bb9"
+        },
+        {
+          "title": "第九章  空速计的连接与设置使用",
+          "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/0f49c"
+        },
+        {
+          "title": "第二章：飞控接线",
+          "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/ac627"
+        },
+        {
+          "title": "第五章  OSD布局调整设置",
+          "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/osd"
+        },
+        {
+          "title": "第八章  RSSI设置",
+          "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/rssi"
+        },
+        {
+          "title": "第六章  电调油门行程校准",
+          "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/3cf16"
+        },
+        {
+          "title": "第十一章  WS2812可编程灯条的使用及设置",
+          "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/ws2812"
+        },
+        {
+          "title": "第十章 调整巡航油门",
+          "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/07cdf"
+        },
+        {
+          "title": "第四章：全部参数表",
+          "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/24b16"
+        },
+        {
+          "title": "飞蛋AET-H743-BASIC 如何使用蓝牙连接QGC/MP地面站",
+          "url": "https://doc.example.com/books/aet-h743-basic-ardupolit/page/aet-h743-basic-qgcmp"
+        }
+      ]
+    },
+    {
+      "slug": "aet-h743-basic-inav",
+      "title": "AET-H743-Basic 飞控 - INAV固件调参指南",
+      "url": "https://doc.example.com/books/aet-h743-basic-inav",
+      "category": "fc_hardware",
+      "pages": [
+        {
+          "title": "【社区贡献文档】飞蛋 AET-H743-Basic 飞控 INAV 简易调参流程",
+          "url": "https://doc.example.com/books/aet-h743-basic-inav/page/aet-h743-basic-inav"
+        },
+        {
+          "title": "常见问题",
+          "url": "https://doc.example.com/books/aet-h743-basic-inav/page/3dd48"
+        },
+        {
+          "title": "接线图和接线说明",
+          "url": "https://doc.example.com/books/aet-h743-basic-inav/page/274ad"
+        },
+        {
+          "title": "飞蛋AET-H743-BASIC 下载INAV固件及Ardupilot固件及地面站",
+          "url": "https://doc.example.com/books/aet-h743-basic-inav/page/aet-h743-basic-inavardupilot"
+        }
+      ]
+    },
+    {
+      "slug": "aet-h743-basicardupiloty3",
+      "title": "飞蛋AET-H743-BASIC使用Ardupilot固件Y3调参指南",
+      "url": "https://doc.example.com/books/aet-h743-basicardupiloty3",
+      "category": "fc_hardware",
+      "pages": [
+        {
+          "title": "常见问题",
+          "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/eccbc"
+        },
+        {
+          "title": "第一章：飞控校准、罗盘校准",
+          "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/47d1e"
+        },
+        {
+          "title": "第七章：空速计设置",
+          "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/eb163"
+        },
+        {
+          "title": "第三章：垂起设置",
+          "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/e2c0b"
+        },
+        {
+          "title": "第二章：遥控器校准",
+          "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/555d6"
+        },
+        {
+          "title": "第五章：通道配置、舵机设置及检查、电调校准",
+          "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/4c56f"
+        },
+        {
+          "title": "第八章：垂起、切换、固定翼测试",
+          "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/06138"
+        },
+        {
+          "title": "第六章：垂起倾转、多轴、返航相关参数设置",
+          "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/816b1"
+        },
+        {
+          "title": "第四章：通道设置、解锁自检设置",
+          "url": "https://doc.example.com/books/aet-h743-basicardupiloty3/page/274ad"
+        }
+      ]
+    },
+    {
+      "slug": "aet-h743-ch4",
+      "title": "AET-H743-CH4 穿越机飞控",
+      "url": "https://doc.example.com/books/aet-h743-ch4",
+      "category": "fc_hardware",
+      "pages": [
+        {
+          "title": "AET-H743-CH4飞控无画面无osd",
+          "url": "https://doc.example.com/books/aet-h743-ch4/page/aet-h743-ch4osd"
+        },
+        {
+          "title": "产品简介",
+          "url": "https://doc.example.com/books/aet-h743-ch4/page/0e019"
+        },
+        {
+          "title": "固件下载",
+          "url": "https://doc.example.com/books/aet-h743-ch4/page/d9640"
+        },
+        {
+          "title": "安装示意",
+          "url": "https://doc.example.com/books/aet-h743-ch4/page/7f6ff"
+        },
+        {
+          "title": "飞控端口详解",
+          "url": "https://doc.example.com/books/aet-h743-ch4/page/d6459"
+        }
+      ]
+    },
+    {
+      "slug": "aet-h743basicagc",
+      "title": "AET-H743basic使用AGC调参说明",
+      "url": "https://doc.example.com/books/aet-h743basicagc",
+      "category": "agc_fc",
+      "pages": [
+        {
+          "title": "H743飞控示例图",
+          "url": "https://doc.example.com/books/aet-h743basicagc/page/h743"
+        },
+        {
+          "title": "OSD布局调整设置",
+          "url": "https://doc.example.com/books/aet-h743basicagc/page/osd"
+        },
+        {
+          "title": "RSSI设置",
+          "url": "https://doc.example.com/books/aet-h743basicagc/page/rssi"
+        },
+        {
+          "title": "WS2812可编程灯条的使用及设置",
+          "url": "https://doc.example.com/books/aet-h743basicagc/page/ws2812"
+        },
+        {
+          "title": "全部参数表",
+          "url": "https://doc.example.com/books/aet-h743basicagc/page/598b3"
+        },
+        {
+          "title": "基础 调参",
+          "url": "https://doc.example.com/books/aet-h743basicagc/page/e1e32"
+        },
+        {
+          "title": "无法识别DFU模式",
+          "url": "https://doc.example.com/books/aet-h743basicagc/page/dfu"
+        },
+        {
+          "title": "板载蓝牙数传连接",
+          "url": "https://doc.example.com/books/aet-h743basicagc/page/428fc"
+        },
+        {
+          "title": "空速计的连接与设置使用",
+          "url": "https://doc.example.com/books/aet-h743basicagc/page/38b3e"
+        },
+        {
+          "title": "舵机及电调设置",
+          "url": "https://doc.example.com/books/aet-h743basicagc/page/9fc3d"
+        },
+        {
+          "title": "遥控器校准",
+          "url": "https://doc.example.com/books/aet-h743basicagc/page/d947b"
+        },
+        {
+          "title": "飞控刷写固件（默认ap）",
+          "url": "https://doc.example.com/books/aet-h743basicagc/page/ap"
+        },
+        {
+          "title": "飞控接线",
+          "url": "https://doc.example.com/books/aet-h743basicagc/page/f2fc9"
+        },
+        {
+          "title": "飞行姿态",
+          "url": "https://doc.example.com/books/aet-h743basicagc/page/903ce"
+        }
+      ]
+    },
+    {
+      "slug": "aet-neo-m9ngps",
+      "title": "AET-NEO-M9N行业GPS",
+      "url": "https://doc.example.com/books/aet-neo-m9ngps",
+      "category": "sensor_accessory",
+      "pages": [
+        {
+          "title": "行业GPS-CAN设置说明",
+          "url": "https://doc.example.com/books/aet-neo-m9ngps/page/gps-can"
+        }
+      ]
+    },
+    {
+      "slug": "aet-rid",
+      "title": "AET-RID模块",
+      "url": "https://doc.example.com/books/aet-rid",
+      "category": "fc_hardware",
+      "pages": [
+        {
+          "title": "使用飞蛋AGC地面站开启RID",
+          "url": "https://doc.example.com/books/aet-rid/page/agcrid"
+        },
+        {
+          "title": "前期配置-通过MissionPianner和飞蛋AGC开启飞蛋科技RID功能",
+          "url": "https://doc.example.com/books/aet-rid/page/missionpianneragcrid"
+        }
+      ]
+    },
+    {
+      "slug": "aet-u7agc",
+      "title": "AET-U7行业飞控AGC调参说明",
+      "url": "https://doc.example.com/books/aet-u7agc",
+      "category": "agc_fc",
+      "pages": [
+        {
+          "title": "固定翼",
+          "url": "https://doc.example.com/books/aet-u7agc/page/20f07"
+        },
+        {
+          "title": "多旋翼",
+          "url": "https://doc.example.com/books/aet-u7agc/page/25ddc"
+        }
+      ]
+    },
+    {
+      "slug": "aet-u7missionplanner",
+      "title": "AET-U7行业飞控多轴调参说明（Missionplanner）",
+      "url": "https://doc.example.com/books/aet-u7missionplanner",
+      "category": "fc_hardware",
+      "pages": [
+        {
+          "title": "第一章：固件刷写",
+          "url": "https://doc.example.com/books/aet-u7missionplanner/page/82aa4"
+        },
+        {
+          "title": "第三章 基础调参",
+          "url": "https://doc.example.com/books/aet-u7missionplanner/page/d81f9"
+        },
+        {
+          "title": "第二章 飞控接口示意图（接线说明）",
+          "url": "https://doc.example.com/books/aet-u7missionplanner/page/ad13a"
+        },
+        {
+          "title": "飞蛋U7飞控硬件说明",
+          "url": "https://doc.example.com/books/aet-u7missionplanner/page/u7"
+        }
+      ]
+    },
+    {
+      "slug": "c058f",
+      "title": "常见问题",
+      "url": "https://doc.example.com/books/c058f",
+      "category": "other",
+      "pages": [
+        {
+          "title": "如何使用9vsw控制图传开关",
+          "url": "https://doc.example.com/books/c058f/page/9vsw"
+        }
+      ]
+    },
+    {
+      "slug": "efe93",
+      "title": "飞控常见问题",
+      "url": "https://doc.example.com/books/efe93",
+      "category": "other",
+      "pages": [
+        {
+          "title": "MP地面站显示Logging Failed",
+          "url": "https://doc.example.com/books/efe93/page/mplogging-failed"
+        },
+        {
+          "title": "飞蛋AET-H743-BASIC 安装驱动以及烧录固件",
+          "url": "https://doc.example.com/books/efe93/page/aet-h743-basic-het"
+        },
+        {
+          "title": "飞蛋AET-H743-BASIC 连接电脑没有串口显示",
+          "url": "https://doc.example.com/books/efe93/page/aet-h743-basic"
+        }
+      ]
+    }
+  ]
+}

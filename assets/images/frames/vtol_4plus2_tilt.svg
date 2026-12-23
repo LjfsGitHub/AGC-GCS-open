@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 300 200">
+  <!-- 固定翼机身 -->
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M50 100 L240 100"/>
+  <!-- 机头 -->
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M50 100 L30 90 L50 95 Z"/>
+  <!-- 主翼 -->
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M120 100 L100 70 L140 70 L140 100 Z"/>
+  <path fill="#FFF" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M120 100 L100 130 L140 130 L140 100 Z"/>
+  <!-- 4个可倾转螺旋桨（显示为倾斜状态） -->
+  <ellipse cx="90" cy="60" rx="12" ry="8" fill="#159E1F" opacity="0.8" stroke="#000" stroke-width="1.5" transform="rotate(45 90 60)"/>
+  <circle cx="90" cy="60" r="5" fill="#FFF" stroke="#000" stroke-width="1"/>
+  <ellipse cx="150" cy="60" rx="12" ry="8" fill="#159E1F" opacity="0.8" stroke="#000" stroke-width="1.5" transform="rotate(45 150 60)"/>
+  <circle cx="150" cy="60" r="5" fill="#FFF" stroke="#000" stroke-width="1"/>
+  <ellipse cx="90" cy="140" rx="12" ry="8" fill="#159E1F" opacity="0.8" stroke="#000" stroke-width="1.5" transform="rotate(45 90 140)"/>
+  <circle cx="90" cy="140" r="5" fill="#FFF" stroke="#000" stroke-width="1"/>
+  <ellipse cx="150" cy="140" rx="12" ry="8" fill="#159E1F" opacity="0.8" stroke="#000" stroke-width="1.5" transform="rotate(45 150 140)"/>
+  <circle cx="150" cy="140" r="5" fill="#FFF" stroke="#000" stroke-width="1"/>
+  <!-- 尾部2个推进螺旋桨 -->
+  <circle cx="200" cy="90" r="8" fill="#4EC3E8" opacity="0.8" stroke="#000" stroke-width="1.5"/>
+  <circle cx="200" cy="90" r="4" fill="#FFF" stroke="#000" stroke-width="1"/>
+  <circle cx="200" cy="110" r="8" fill="#4EC3E8" opacity="0.8" stroke="#000" stroke-width="1.5"/>
+  <circle cx="200" cy="110" r="4" fill="#FFF" stroke="#000" stroke-width="1"/>
+</svg>
+

@@ -1,0 +1,203 @@
+{
+  "version": 2,
+  "updatedAt": "2026-11-09",
+  "note": "教程目录展示层映射。文档中心抓取只产出 slug/title/pages，categories 由 slug 猜测，分类名与内容不符且会把同机型劈开。本表人工维护按机型/主题的分类、用途标签、显示标题与排序；TutorialDisplayCatalog 每次对当前目录重新套用，后台刷新不会覆盖。2026-11-09 已补齐文档中心线上 23 本；保留 4 本已下线 slug 以兼容旧缓存。未命中映射的书由 build() 按书名/型号关键词兜底归到对应分类，无法判断才进「其他文档」，不再标注「待补录」。",
+  "groups": [
+    { "id": "h743_basic", "label": "H743-Basic", "labelEn": "H743-Basic", "order": 1 },
+    { "id": "h743_air", "label": "H743-AIR", "labelEn": "H743-AIR", "order": 2 },
+    { "id": "h743_ch4", "label": "H743-CH4", "labelEn": "H743-CH4", "order": 3 },
+    { "id": "f405", "label": "F405", "labelEn": "F405", "order": 4 },
+    { "id": "u7", "label": "U7 行业飞控", "labelEn": "U7 industrial FC", "order": 5 },
+    { "id": "accessory", "label": "配件与模块", "labelEn": "Accessories & modules", "order": 6 },
+    { "id": "faq", "label": "常见问题", "labelEn": "FAQ", "order": 7 },
+    { "id": "other", "label": "其他文档", "labelEn": "Other documents", "order": 99 }
+  ],
+  "books": {
+    "aet-h743basicagc": {
+      "group": "h743_basic",
+      "title": "AET-H743-Basic 使用 AGC 调参说明",
+      "tag": "AGC 地面站",
+      "tagEn": "AGC GCS",
+      "order": 1
+    },
+    "aet-h743-basic-ardupolit": {
+      "group": "h743_basic",
+      "title": "AET-H743-Basic · ArduPilot 固件调参指南",
+      "tag": "ArduPilot",
+      "tagEn": "ArduPilot",
+      "order": 2
+    },
+    "aet-h743-basic-inav": {
+      "group": "h743_basic",
+      "title": "AET-H743-Basic · INAV 固件调参指南",
+      "tag": "INAV",
+      "tagEn": "INAV",
+      "order": 3
+    },
+    "aet-h743-basicardupiloty3": {
+      "group": "h743_basic",
+      "title": "AET-H743-Basic · ArduPilot Y3 垂起调参指南",
+      "tag": "Y3 垂起",
+      "tagEn": "Y3 VTOL",
+      "order": 4
+    },
+    "aet-h743-basic": {
+      "group": "h743_basic",
+      "title": "AET-H743-Basic 硬件说明",
+      "tag": "硬件说明",
+      "tagEn": "Hardware",
+      "order": 5
+    },
+    "aet-h743-basic-v20": {
+      "group": "h743_basic",
+      "title": "AET-H743-Basic v2.0 版说明书",
+      "tag": "v2.0 硬件",
+      "tagEn": "v2.0 hardware",
+      "order": 6
+    },
+    "h743-20-inav": {
+      "group": "h743_basic",
+      "title": "飞蛋 H743 2.0 飞控 · INAV 说明书",
+      "tag": "INAV",
+      "tagEn": "INAV",
+      "order": 7
+    },
+    "aet-h743-ch4": {
+      "group": "h743_ch4",
+      "title": "AET-H743-CH4 穿越机飞控",
+      "tag": "穿越机",
+      "tagEn": "Racing FC",
+      "order": 1,
+      "note": "独立飞控型号，不并入 H743-Basic（用户 2026-11-09 确认）"
+    },
+    "aet-h743-airagc": {
+      "group": "h743_air",
+      "title": "AET-H743-AIR 使用 AGC 调参指南",
+      "tag": "AGC 地面站",
+      "tagEn": "AGC GCS",
+      "order": 1
+    },
+    "aet-h743-air": {
+      "group": "h743_air",
+      "title": "AET-H743-AIR 飞控调参指南",
+      "tag": "通用调参",
+      "tagEn": "General",
+      "order": 2
+    },
+    "aet-h743air-pro": {
+      "group": "h743_air",
+      "title": "AET-H743AIR PRO 说明书",
+      "tag": "PRO 硬件",
+      "tagEn": "PRO hardware",
+      "order": 3
+    },
+    "aet-f405agc": {
+      "group": "f405",
+      "title": "AET-F405 使用 AGC 调参说明",
+      "tag": "AGC 地面站",
+      "tagEn": "AGC GCS",
+      "order": 1
+    },
+    "aet-f405": {
+      "group": "f405",
+      "title": "AET-F405 飞控调参指南",
+      "tag": "通用调参",
+      "tagEn": "General",
+      "order": 2
+    },
+    "aet-f405-Vuk": {
+      "group": "f405",
+      "title": "AET-F405 接线图",
+      "tag": "接线图",
+      "tagEn": "Wiring diagram",
+      "order": 3
+    },
+    "f405mini": {
+      "group": "f405",
+      "title": "F405MINI 说明书",
+      "tag": "MINI 硬件",
+      "tagEn": "MINI hardware",
+      "order": 4
+    },
+    "aet-u7agc": {
+      "group": "u7",
+      "title": "AET-U7 行业飞控 · AGC 调参说明",
+      "tag": "AGC 地面站",
+      "tagEn": "AGC GCS",
+      "order": 1
+    },
+    "aet-u7missionplanner": {
+      "group": "u7",
+      "title": "AET-U7 行业飞控 · MissionPlanner 多轴调参说明",
+      "tag": "MissionPlanner",
+      "tagEn": "MissionPlanner",
+      "order": 2
+    },
+    "aet-gnss01-gnss": {
+      "group": "accessory",
+      "title": "AET-GNSS01 GNSS 与罗盘模块",
+      "tag": "GNSS / 罗盘",
+      "tagEn": "GNSS / Compass",
+      "order": 1
+    },
+    "aet-neo-m9ngps": {
+      "group": "accessory",
+      "title": "AET-NEO-M9N 行业 GPS",
+      "tag": "GPS",
+      "tagEn": "GPS",
+      "order": 2
+    },
+    "aet-rid": {
+      "group": "accessory",
+      "title": "AET-RID 模块",
+      "tag": "RID 模块",
+      "tagEn": "RID module",
+      "order": 3
+    },
+    "37bc2": {
+      "group": "accessory",
+      "title": "空速计使用说明",
+      "tag": "空速计",
+      "tagEn": "Airspeed sensor",
+      "order": 4,
+      "note": "2026-11-09 文档中心已下线，保留映射兼容旧缓存"
+    },
+    "aet-4g": {
+      "group": "accessory",
+      "title": "AET-4G 模块使用说明",
+      "tag": "4G 模块",
+      "tagEn": "4G module",
+      "order": 6
+    },
+    "b3967": {
+      "group": "accessory",
+      "title": "数字电流计设置与使用教程",
+      "tag": "电流计",
+      "tagEn": "Current sensor",
+      "order": 7
+    },
+    "c058f": {
+      "group": "faq",
+      "title": "常见问题",
+      "tag": "FAQ",
+      "tagEn": "FAQ",
+      "order": 1,
+      "note": "2026-11-09 文档中心已下线，保留映射兼容旧缓存"
+    },
+    "efe93": {
+      "group": "faq",
+      "title": "飞控常见问题",
+      "tag": "FAQ",
+      "tagEn": "FAQ",
+      "order": 2,
+      "note": "2026-11-09 文档中心已下线，保留映射兼容旧缓存"
+    },
+    "f0935": {
+      "group": "faq",
+      "title": "参数检查（小白入门）",
+      "tag": "参数检查",
+      "tagEn": "Parameter check",
+      "order": 3
+    }
+  }
+}

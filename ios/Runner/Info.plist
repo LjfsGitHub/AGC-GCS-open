@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>AGC GCS</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>AGC GCS</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(FLUTTER_BUILD_NAME)</string>
+	<key>CFBundleSignature</key>
+	<string>????</string>
+	<key>CFBundleVersion</key>
+	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>UILaunchStoryboardName</key>
+	<string>LaunchScreen</string>
+	<key>UIMainStoryboardFile</key>
+	<string>Main</string>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<!-- 仅使用「使用期间」定位（地图定位、附近无人机扫描、航点规划）。
+	     本 App 不声明后台定位，也没有 UIBackgroundModes=location，
+	     NSLocationAlwaysAndWhenInUseUsageDescription 仅为满足 App Store 静态检查而声明：
+	     依赖的 geolocator_apple.framework 二进制内静态引用了 requestAlwaysAuthorization，
+	     未声明时上传会报 ITMS-90683。App 运行时从不请求 Always 授权。 -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>用于在地图上显示您的位置、规划航点，以及扫描附近的无人机设备。App 不会在后台持续获取您的位置。</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>用于在地图上显示您的位置、规划航点，以及扫描附近的无人机设备。App 仅在使用期间获取定位，不会在后台持续跟踪您的位置。</string>
+	<key>NSCameraUsageDescription</key>
+	<string>需要使用相机拍摄头像、售后凭证或参数相关照片</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>需要访问相册以选择图片、导入参数或保存截图与飞行记录相关图片</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>需要写入相册以保存截图、飞行日志或导出图片</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>需要麦克风以使用语音输入与语音识别功能</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>需要语音识别以将语音转为文字，便于快速输入与操作</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>需要蓝牙权限以连接无人机设备</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>需要蓝牙权限以连接无人机设备</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>需要访问本地网络以连接无人机 RTSP 视频流与数传链路</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_rtsp._tcp</string>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!-- 核心功能依赖 BLE 连接飞控；声明后 App Store 会按硬件能力过滤设备，
+	     避免审核员在没有对应硬件的设备上无法验证核心流程（Guideline 2.1）。 -->
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>arm64</string>
+		<string>bluetooth-le</string>
+	</array>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>UIApplicationSupportsIndirectInputEvents</key>
+	<true/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>maps</string>
+		<string>iosamap</string>
+		<string>baidumap</string>
+	</array>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneClassName</key>
+					<string>UIWindowScene</string>
+					<key>UISceneDelegateClassName</key>
+					<string>FlutterSceneDelegate</string>
+					<key>UISceneConfigurationName</key>
+					<string>flutter</string>
+					<key>UISceneStoryboardFile</key>
+					<string>Main</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+	<!-- 2026-11-20：api / after 已切到 https 独立域名，不再需要对 IP 开 ATS 例外。
+	     dart:io 的请求本就不经 NSURLSession（ATS 不介入），此前的 IP 例外属装饰性配置，
+	     删除后既不影响 DTU 的 http 请求，也减少审核问询面。
+	     保留：本地网络（局域网 RTSP/数传）与媒体加载（任意 http 图传流）。 -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+		<key>NSAllowsArbitraryLoadsForMedia</key>
+		<true/>
+	</dict>
+</dict>
+</plist>
+
+

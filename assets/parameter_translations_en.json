@@ -1,0 +1,36 @@
+{
+  "GPS_TYPE": {
+    "displayName": "1st GPS type",
+    "description": "GPS type of 1st GPS"
+  },
+  "GPS_TYPE2": {
+    "displayName": "2nd GPS type",
+    "description": "GPS type of 2nd GPS"
+  },
+  "GPS_SBAS_MODE": {
+    "displayName": "SBAS Mode",
+    "description": "This sets the SBAS (satellite based augmentation system) mode if available on this GPS. If set to 2 then the SBAS mode is not changed in the GPS. Otherwise the GPS will be reconfigured to enable/disable SBAS. Disabling SBAS may be worthwhile in some parts of the world where an SBAS signal is available but the baseline is too long to be useful."
+  },
+  "RC1_OPTION": {
+    "displayName": "RC input option",
+    "description": "Function assigned to this RC channel"
+  },
+  "SERIAL0_PROTOCOL": {
+    "displayName": "Console protocol selection",
+    "description": "Control what protocol to use on the console."
+  },
+  "SERIAL1_PROTOCOL": {
+    "displayName": "Telem1 protocol selection",
+    "description": "Control what protocol to use on the Telem1 port. Note that the Frsky options require external converter hardware. See the wiki for details."
+  },
+  "ACRO_RP_EXPO": {
+    "displayName": "Acro Roll/Pitch Expo",
+    "description": "Acro roll/pitch Expo to allow faster rotation when stick at edges"
+  },
+  "_OPTION_VALUES": {
+    "LAND_TYPE": {
+      "0": "Standard Glide Slope",
+      "1": "Deepstall"
+    }
+  }
+}

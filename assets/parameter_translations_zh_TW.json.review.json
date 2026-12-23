@@ -1,0 +1,68 @@
+[
+  {
+    "paramName": "ACCEL_Z_D",
+    "issue": "未翻译",
+    "displayName": "Throttle acceleration controller D gain",
+    "description": "Throttle acceleration controller D gain.  Compensates for short-term change in desired vertical acceleration vs actual acceleration"
+  },
+  {
+    "paramName": "ACCEL_Z_FILT",
+    "issue": "未翻译",
+    "displayName": "Throttle acceleration filter",
+    "description": "Filter applied to acceleration to reduce noise.  Lower values reduce noise but add delay."
+  },
+  {
+    "paramName": "ACCEL_Z_I",
+    "issue": "未翻译",
+    "displayName": "Throttle acceleration controller I gain",
+    "description": "Throttle acceleration controller I gain.  Corrects long-term difference in desired vertical acceleration and actual acceleration"
+  },
+  {
+    "paramName": "ACCEL_Z_IMAX",
+    "issue": "未翻译",
+    "displayName": "Throttle acceleration controller I gain maximum",
+    "description": "Throttle acceleration controller I gain maximum.  Constrains the maximum pwm that the I term will generate"
+  },
+  {
+    "paramName": "ACCEL_Z_P",
+    "issue": "未翻译",
+    "displayName": "Throttle acceleration controller P gain",
+    "description": "Throttle acceleration controller P gain.  Converts the difference between desired vertical acceleration and actual acceleration into a motor output"
+  },
+  {
+    "paramName": "ACRO_BAL_PITCH",
+    "issue": "未翻译",
+    "displayName": "Acro Balance Pitch",
+    "description": "rate at which pitch angle returns to level in acro and sport mode.  A higher value causes the vehicle to return to level faster. For helicopter sets the decay rate of the virtual flybar in the pitch axis. A higher value causes faster decay of desired to actual attitude."
+  },
+  {
+    "paramName": "ACRO_BAL_ROLL",
+    "issue": "未翻译",
+    "displayName": "Acro Balance Roll",
+    "description": "rate at which roll angle returns to level in acro and sport mode.  A higher value causes the vehicle to return to level faster. For helicopter sets the decay rate of the virtual flybar in the roll axis. A higher value causes faster decay of desired to actual attitude."
+  },
+  {
+    "paramName": "ACRO_OPTIONS",
+    "issue": "未翻译",
+    "displayName": "Acro mode options",
+    "description": "A range of options that can be applied to change acro mode behaviour. Air-mode enables ATC_THR_MIX_MAN at all times (air-mode has no effect on helicopters). Rate Loop Only disables the use of angle stabilization and uses angular rate stabilization only."
+  },
+  {
+    "paramName": "ACRO_RP_EXPO",
+    "issue": "未翻译",
+    "displayName": "Acro Roll/Pitch Expo",
+    "description": "Acro roll/pitch Expo to allow faster rotation when stick at edges"
+  },
+  {
+    "paramName": "ACRO_RP_P",
+    "issue": "未翻译",
+    "displayName": "Acro Roll and Pitch P gain",
+    "description": "Converts pilot roll and pitch into a desired rate of rotation in ACRO and SPORT mode.  Higher values mean faster rate of rotation."
+  },
+  {
+    "paramName": "ACRO_RP_RATE",
+    "issue": "未翻译",
+    "displayName": "Acro Roll and Pitch Rate",
+    "description": "Acro mode maximum roll and pitch rate.  Higher values mean faster rate of rotation"
+  }
+]

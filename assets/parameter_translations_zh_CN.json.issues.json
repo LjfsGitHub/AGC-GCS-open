@@ -1,0 +1,397 @@
+[
+  {
+    "paramName": "ACRO_BAL_PITCH",
+    "issue": "DisplayName包含英文单词",
+    "value": "Acro平衡音高"
+  },
+  {
+    "paramName": "ACRO_RP_P",
+    "issue": "DisplayName包含英文单词",
+    "value": "Acro Roll和Pitch P增益"
+  },
+  {
+    "paramName": "ACRO_RP_RATE",
+    "issue": "DisplayName包含英文单词",
+    "value": "Acro滚动和变桨速率"
+  },
+  {
+    "paramName": "ACRO_YAW_P",
+    "issue": "DisplayName包含英文单词",
+    "value": "Acro Yaw P增益"
+  },
+  {
+    "paramName": "ADSB_ENABLE",
+    "issue": "Description过短",
+    "value": "启用ADS-B"
+  },
+  {
+    "paramName": "ADSB_ENABLE",
+    "issue": "DisplayName包含英文单词",
+    "value": "启用ADSB"
+  },
+  {
+    "paramName": "ADSB_ICAO_ID",
+    "issue": "DisplayName包含英文单词",
+    "value": "ICAO_ID车辆识别号码"
+  },
+  {
+    "paramName": "ADSB_ICAO_SPECL",
+    "issue": "DisplayName包含英文单词",
+    "value": "特殊车辆的ICAO_ID"
+  },
+  {
+    "paramName": "ADSB_LIST_ALT",
+    "issue": "DisplayName包含英文单词",
+    "value": "ADSB车辆列表高度过滤器"
+  },
+  {
+    "paramName": "ADSB_LIST_MAX",
+    "issue": "DisplayName包含英文单词",
+    "value": "ADSB车辆列表大小"
+  },
+  {
+    "paramName": "ADSB_LIST_RADIUS",
+    "issue": "DisplayName包含英文单词",
+    "value": "ADSB车辆列表半径过滤器"
+  },
+  {
+    "paramName": "ADSB_LOG",
+    "issue": "DisplayName包含英文单词",
+    "value": "ADS-B日志记录"
+  },
+  {
+    "paramName": "ADSB_OFFSET_LAT",
+    "issue": "DisplayName包含英文单词",
+    "value": "GPS天线横向偏移"
+  },
+  {
+    "paramName": "ADSB_OFFSET_LON",
+    "issue": "DisplayName包含英文单词",
+    "value": "GPS天线纵向偏移"
+  },
+  {
+    "paramName": "ADSB_OPTIONS",
+    "issue": "DisplayName包含英文单词",
+    "value": "ADS-B选项"
+  },
+  {
+    "paramName": "ADSB_SQUAWK",
+    "issue": "DisplayName包含英文单词",
+    "value": "Squawk代码"
+  },
+  {
+    "paramName": "ADSB_TYPE",
+    "issue": "DisplayName包含英文单词",
+    "value": "ADSB类型"
+  },
+  {
+    "paramName": "AFS_AMSL_ERR_GPS",
+    "issue": "DisplayName包含英文单词",
+    "value": "基于GPS的AMSL限制的误差余量"
+  },
+  {
+    "paramName": "AFS_AMSL_LIMIT",
+    "issue": "DisplayName包含英文单词",
+    "value": "AMSL限制"
+  },
+  {
+    "paramName": "AFS_DUAL_LOSS",
+    "issue": "DisplayName包含英文单词",
+    "value": "由于GCS和GPS同时发生故障，启用双损终止"
+  },
+  {
+    "paramName": "AFS_GPS_LOSS",
+    "issue": "DisplayName包含英文单词",
+    "value": "GPS丢失航点"
+  },
+  {
+    "paramName": "AFS_HB_PIN",
+    "issue": "DisplayName包含英文单词",
+    "value": "心跳PIN"
+  },
+  {
+    "paramName": "AFS_MAX_GPS_LOSS",
+    "issue": "DisplayName包含英文单词",
+    "value": "GPS丢失事件的最大数量"
+  },
+  {
+    "paramName": "AFS_QNH_PRESSURE",
+    "issue": "DisplayName包含英文单词",
+    "value": "QNH压力"
+  },
+  {
+    "paramName": "AFS_TERM_PIN",
+    "issue": "DisplayName包含英文单词",
+    "value": "终止PIN"
+  },
+  {
+    "paramName": "AFS_WP_GPS_LOSS",
+    "issue": "DisplayName包含英文单词",
+    "value": "GPS丢失航点"
+  },
+  {
+    "paramName": "AHRS_COMP_BETA",
+    "issue": "DisplayName包含英文单词",
+    "value": "AHRS速度互补滤波器贝塔系数"
+  },
+  {
+    "paramName": "AHRS_EKF_TYPE",
+    "issue": "DisplayName包含英文单词",
+    "value": "使用NavEKF卡尔曼滤波器进行姿态和位置估计"
+  },
+  {
+    "paramName": "AHRS_GPS_GAIN",
+    "issue": "DisplayName包含英文单词",
+    "value": "AHRS GPS增益"
+  },
+  {
+    "paramName": "AHRS_GPS_MINSATS",
+    "issue": "DisplayName包含英文单词",
+    "value": "AHRS GPS最小卫星数"
+  },
+  {
+    "paramName": "AHRS_GPS_USE",
+    "issue": "DisplayName包含英文单词",
+    "value": "AHRS使用GPS进行DCM导航和定位"
+  },
+  {
+    "paramName": "AHRS_TRIM_X",
+    "issue": "DisplayName包含英文单词",
+    "value": "AHRS修整辊"
+  },
+  {
+    "paramName": "AHRS_TRIM_Y",
+    "issue": "DisplayName包含英文单词",
+    "value": "AHRS修整间距"
+  },
+  {
+    "paramName": "AHRS_TRIM_Z",
+    "issue": "Description过短",
+    "value": "未使用"
+  },
+  {
+    "paramName": "AHRS_TRIM_Z",
+    "issue": "DisplayName包含英文单词",
+    "value": "AHRS修剪偏航"
+  },
+  {
+    "paramName": "ARMING_CHECK",
+    "issue": "DisplayName包含英文单词",
+    "value": "ARM检查以执行（位掩码）"
+  },
+  {
+    "paramName": "AROT_ENABLE",
+    "issue": "DisplayName包含英文单词",
+    "value": "启用RSC设置点的设置"
+  },
+  {
+    "paramName": "ATC_PIRO_COMP",
+    "issue": "DisplayName包含英文单词",
+    "value": "Piro Comp启用"
+  },
+  {
+    "paramName": "EK3_YAW_M_NSE",
+    "issue": "DisplayName包含英文单词",
+    "value": "偏航测量噪声（ rad ）"
+  },
+  {
+    "paramName": "ESC_CALIBRATION",
+    "issue": "DisplayName包含英文单词",
+    "value": "ESC校准"
+  },
+  {
+    "paramName": "FENCE_AUTOENABLE",
+    "issue": "Description过短",
+    "value": "自动启用围栏"
+  },
+  {
+    "paramName": "FHLD_BRAKE_RATE",
+    "issue": "DisplayName包含英文单词",
+    "value": "FlowHold制动速率"
+  },
+  {
+    "paramName": "FHLD_FILT_HZ",
+    "issue": "Description过短",
+    "value": "流量数据的筛选频率"
+  },
+  {
+    "paramName": "FHLD_FILT_HZ",
+    "issue": "DisplayName包含英文单词",
+    "value": "FlowHold过滤器频率"
+  },
+  {
+    "paramName": "FHLD_FLOW_MAX",
+    "issue": "DisplayName包含英文单词",
+    "value": "FlowHold最大流速"
+  },
+  {
+    "paramName": "FHLD_QUAL_MIN",
+    "issue": "DisplayName包含英文单词",
+    "value": "FlowHold流量质量最小值"
+  },
+  {
+    "paramName": "FHLD_XY_FILT_HZ",
+    "issue": "DisplayName包含英文单词",
+    "value": "输入控制时的FlowHold过滤器"
+  },
+  {
+    "paramName": "FHLD_XY_I",
+    "issue": "DisplayName包含英文单词",
+    "value": "FlowHold I增益"
+  },
+  {
+    "paramName": "FHLD_XY_IMAX",
+    "issue": "DisplayName包含英文单词",
+    "value": "FlowHold积分器最大值"
+  },
+  {
+    "paramName": "FHLD_XY_P",
+    "issue": "DisplayName包含英文单词",
+    "value": "FlowHold P增益"
+  },
+  {
+    "paramName": "FLIGHT_OPTIONS",
+    "issue": "Description过短",
+    "value": "飞行模式特定选项"
+  },
+  {
+    "paramName": "FLOW_TYPE",
+    "issue": "Description过短",
+    "value": "光流量传感器类型"
+  },
+  {
+    "paramName": "FOLL_ALT_TYPE",
+    "issue": "Description过短",
+    "value": "跟随海拔高度类型"
+  },
+  {
+    "paramName": "FOLL_OFS_TYPE",
+    "issue": "Description过短",
+    "value": "跟随偏移类型"
+  },
+  {
+    "paramName": "FOLL_SYSID",
+    "issue": "DisplayName包含英文单词",
+    "value": "关注目标的mavlink系统ID"
+  },
+  {
+    "paramName": "FOLL_YAW_BEHAVE",
+    "issue": "Description过短",
+    "value": "遵循偏航行为"
+  },
+  {
+    "paramName": "FORMAT_VERSION",
+    "issue": "DisplayName包含英文单词",
+    "value": "Eeprom格式版本号"
+  },
+  {
+    "paramName": "FRAME_CLASS",
+    "issue": "DisplayName过短",
+    "value": "帧类"
+  },
+  {
+    "paramName": "FS_DR_ENABLE",
+    "issue": "DisplayName包含英文单词",
+    "value": "DeadReckon故障保护操作"
+  },
+  {
+    "paramName": "FS_DR_TIMEOUT",
+    "issue": "DisplayName包含英文单词",
+    "value": "DeadReckon故障保护超时"
+  },
+  {
+    "paramName": "FS_EKF_ACTION",
+    "issue": "DisplayName包含英文单词",
+    "value": "EKF故障保护操作"
+  },
+  {
+    "paramName": "FS_EKF_THRESH",
+    "issue": "DisplayName包含英文单词",
+    "value": "EKF故障保护方差阈值"
+  },
+  {
+    "paramName": "FS_GCS_TIMEOUT",
+    "issue": "DisplayName包含英文单词",
+    "value": "GCS故障安全超时"
+  },
+  {
+    "paramName": "GCS_PID_MASK",
+    "issue": "DisplayName包含英文单词",
+    "value": "GCS PID调谐掩码"
+  },
+  {
+    "paramName": "GND_EXT_BUS",
+    "issue": "DisplayName包含英文单词",
+    "value": "外部BARO巴士"
+  },
+  {
+    "paramName": "GPS_AUTO_CONFIG",
+    "issue": "DisplayName包含英文单词",
+    "value": "GPS自动配置"
+  },
+  {
+    "paramName": "GPS_BLEND_MASK",
+    "issue": "DisplayName包含英文单词",
+    "value": "多GPS混合遮罩"
+  },
+  {
+    "paramName": "GPS_CAN_NODEID1",
+    "issue": "DisplayName包含英文单词",
+    "value": "GPS节点ID 1"
+  },
+  {
+    "paramName": "GPS_CAN_NODEID2",
+    "issue": "DisplayName包含英文单词",
+    "value": "GPS节点ID 2"
+  },
+  {
+    "paramName": "GPS_COM_PORT",
+    "issue": "DisplayName包含英文单词",
+    "value": "GPS物理COM端口"
+  },
+  {
+    "paramName": "GPS_COM_PORT2",
+    "issue": "DisplayName包含英文单词",
+    "value": "GPS物理COM端口"
+  },
+  {
+    "paramName": "GPS_DELAY_MS2",
+    "issue": "DisplayName包含英文单词",
+    "value": "GPS 2延迟（毫秒）"
+  },
+  {
+    "paramName": "GPS_DRV_OPTIONS",
+    "issue": "Description过短",
+    "value": "其他后端特定选项"
+  },
+  {
+    "paramName": "GPS_DRV_OPTIONS",
+    "issue": "DisplayName包含英文单词",
+    "value": "sACN驱动程序选项"
+  },
+  {
+    "paramName": "GPS_HDOP_GOOD",
+    "issue": "DisplayName包含英文单词",
+    "value": "GPS Hdop良好"
+  },
+  {
+    "paramName": "GPS_INJECT_TO",
+    "issue": "DisplayName包含英文单词",
+    "value": "GPS_INJECT_DATA MAVLink数据包的目的地"
+  },
+  {
+    "paramName": "GPS_MIN_DGPS",
+    "issue": "DisplayName包含英文单词",
+    "value": "DGPS接受的最小锁定类型"
+  },
+  {
+    "paramName": "GPS_NAVFILTER",
+    "issue": "Description过短",
+    "value": "导航过滤器引擎设置"
+  },
+  {
+    "paramName": "GPS_PRIMARY",
+    "issue": "DisplayName包含英文单词",
+    "value": "主GPS"
+  }
+]

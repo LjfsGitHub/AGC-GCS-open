@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>飞行日志3D</title>
+    <style>
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #87CEEB;
+        }
+
+        #container {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 左下角显示，避免与右上角「第一人称/自由视角」控件重叠 */
+        #info {
+            position: absolute;
+            left: 10px;
+            bottom: 56px;
+            top: auto;
+            right: auto;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            z-index: 100;
+            display: none;
+            max-width: min(280px, calc(100% - 20px));
+            pointer-events: none;
+        }
+
+        /* 左侧竖直排列；具体 top 可由 Flutter 调用 setViewToolbarTop 覆盖 */
+        #view-toolbar {
+            position: absolute;
+            left: 8px;
+            top: 132px;
+            display: flex;
+            flex-direction: column;
+            flex-wrap: nowrap;
+            gap: 3px;
+            z-index: 100;
+        }
+
+        #view-toolbar button {
+            padding: 4px 8px;
+            font-size: 11px;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        #view-toolbar button:hover {
+            background: rgba(0, 0, 0, 0.75);
+        }
+
+        #view-toolbar button:active {
+            background: rgba(60, 100, 180, 0.6);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="container"></div>
+    <div id="info">加载中…</div>
+    <div id="view-toolbar" style="display: none;">
+        <button type="button" data-view="top">俯视</button>
+        <button type="button" data-view="north">前(北)</button>
+        <button type="button" data-view="south">后(南)</button>
+        <button type="button" data-view="west">左(西)</button>
+        <button type="button" data-view="east">右(东)</button>
+        <button type="button" data-view="default">默认</button>
+    </div>
+
+    <!-- 与 INAV 共用 Three.js 与 GLTFLoader -->
+    <script src="../inav/setup_3d/js/three.min.js"></script>
+    <script src="../inav/setup_3d/js/GLTFLoader.js"></script>
+    <script>
+        (function () {
+            function post(msg) {
+                try {
+                    var s = typeof msg === 'string' ? msg : JSON.stringify(msg);
+                    if (window.chrome && window.chrome.webview && typeof window.chrome.webview.postMessage === 'function') {
+                        window.chrome.webview.postMessage(s);
+                        return;
+                    }
+                    if (typeof window.FlutterChannel !== 'undefined' && typeof window.FlutterChannel.postMessage === 'function') {
+                        window.FlutterChannel.postMessage(s);
+                    }
+                } catch (e) { }
+            }
+            function setInfo(text) {
+                var el = document.getElementById('info');
+                if (!el) return;
+                if (!text) {
+                    el.style.display = 'none';
+                    el.textContent = '';
+                    return;
+                }
+                el.style.display = 'block';
+                el.textContent = text;
+            }
+
+            window.setViewToolbarTop = function (topPx) {
+                var tb = document.getElementById('view-toolbar');
+                if (!tb) return;
+                var n = typeof topPx === 'number' ? topPx : parseFloat(topPx);
+                if (!isFinite(n)) return;
+                tb.style.top = Math.max(0, n) + 'px';
+            };
+
+            if (typeof THREE === 'undefined') {
+                setInfo('Three.js 未加载');
+                post({ type: 'error', message: 'Three.js 未加载' });
+                return;
+            }
+            if (typeof THREE.GLTFLoader === 'undefined') {
+                setInfo('GLTFLoader 未加载');
+                post({ type: 'error', message: 'GLTFLoader 未加载' });
+                return;
+            }
+
+            var container = document.getElementById('container');
+            var scene = new THREE.Scene();
+            // 晴天天空：自上而下渐变（天顶深蓝 → 地平线浅蓝）
+            (function () {
+                var w = 2, h = 256;
+                var canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                var ctx = canvas.getContext('2d');
+                var grad = ctx.createLinearGradient(0, 0, 0, h);
+                grad.addColorStop(0, '#5B9BD5');
+                grad.addColorStop(0.4, '#7EB8DA');
+                grad.addColorStop(0.7, '#A8D4EC');
+                grad.addColorStop(1, '#C8E4F2');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, w, h);
+                scene.background = new THREE.CanvasTexture(canvas);
+            })();
+            var camera = new THREE.PerspectiveCamera(50, 1, 1, 10000);
+            camera.position.z = 125;
+            // 轨道相机使用世界 Y 为 up；若用 (0,0,-1) 则 lookAt 会产生侧滚，拖动起来像翻滚
+            camera.up.set(0, 1, 0);
+            var orbitTarget = new THREE.Vector3(0, 0, 0);
+            var cameraOrbit = { phi: 0, theta: 0, radius: 125 };
+            var zoomRadiusMin = 25;
+            var zoomRadiusMax = 3000;
+            var _terrainImageryRadiusTimeout = null;
+            var _imageryDisplayRefreshTimeout = null;
+            var _lastAttachedImageryNotifyMs = 0;
+            function _scheduleImageryDisplayRefresh() {
+                if (_imageryDisplayRefreshTimeout) clearTimeout(_imageryDisplayRefreshTimeout);
+                _imageryDisplayRefreshTimeout = setTimeout(function () {
+                    _imageryDisplayRefreshTimeout = null;
+                    if (typeof _refreshImageryDisplay === 'function') _refreshImageryDisplay();
+                }, 80);
+            }
+            function _effectiveImageryRadius() {
+                if (cameraViewMode === 'chase') return firstPersonDistance;
+                if (cameraViewMode === 'hud') {
+                    var h = Math.max(5, camera.position.y - trajectoryGroundY);
+                    return Math.max(80, Math.min(400, h * 4.5 + 60));
+                }
+                return cameraOrbit.radius;
+            }
+            function _postCameraRadiusDebounced() {
+                if (_terrainImageryRadiusTimeout) clearTimeout(_terrainImageryRadiusTimeout);
+                _terrainImageryRadiusTimeout = setTimeout(function () {
+                    _terrainImageryRadiusTimeout = null;
+                    var mode = isAttachedCamera() ? cameraViewMode : 'free';
+                    post({ type: 'cameraRadius', radius: _effectiveImageryRadius(), mode: mode });
+                }, 400);
+            }
+            function _notifyCameraRadius() {
+                _postCameraRadiusDebounced();
+                _scheduleImageryDisplayRefresh();
+            }
+            function _notifyChaseCameraRadius() {
+                _postCameraRadiusDebounced();
+                _scheduleImageryDisplayRefresh();
+            }
+            function _notifyAttachedCameraImagery(now) {
+                if (!isAttachedCamera()) return;
+                now = now || (performance && performance.now ? performance.now() : Date.now());
+                if (now - _lastAttachedImageryNotifyMs < 800) return;
+                _lastAttachedImageryNotifyMs = now;
+                _postCameraRadiusDebounced();
+                _scheduleImageryDisplayRefresh();
+            }
+            var drag = { active: false, startX: 0, startY: 0, startPhi: 0, startTheta: 0 };
+            var pan = { active: false, startX: 0, startY: 0, startTarget: new THREE.Vector3(0, 0, 0) };
+            var pinch = { startDistance: 0, startRadius: 0 };
+            var panSpeedScale = 0.0045;
+            function touchCenter(touches) {
+                return {
+                    x: 0.5 * (touches[0].clientX + touches[1].clientX),
+                    y: 0.5 * (touches[0].clientY + touches[1].clientY)
+                };
+            }
+            function touchDistance(touches) {
+                var dx = touches[1].clientX - touches[0].clientX;
+                var dy = touches[1].clientY - touches[0].clientY;
+                return Math.sqrt(dx * dx + dy * dy) || 1;
+            }
+            var _panRight = new THREE.Vector3();
+            var _panUp = new THREE.Vector3();
+            var _panViewDir = new THREE.Vector3();
+            /** free | chase（机尾跟随）| hud（机头） */
+            var cameraViewMode = 'free';
+            var firstPersonDistance = 55;
+            var firstPersonDistanceMin = 25;
+            var firstPersonDistanceMax = 120;
+            function isAttachedCamera() {
+                return cameraViewMode === 'chase' || cameraViewMode === 'hud';
+            }
+            /** 从 HUD/跟随回到自由视角：恢复斜俯视轨道，勿沿用机头/机尾相机位（否则会平视天空、看不到地面贴图） */
+            function resetFreeOrbitAroundModel() {
+                if (!modelWrapper) return;
+                orbitTarget.copy(modelWrapper.position);
+                var r = cameraOrbit.radius;
+                if (!isFinite(r) || r < 80) {
+                    r = 150;
+                }
+                cameraOrbit.radius = Math.max(80, Math.min(zoomRadiusMax, r));
+                cameraOrbit.theta = Math.atan2(0.4, 0.4);
+                cameraOrbit.phi = Math.asin(Math.max(-1, Math.min(1, 0.9)));
+                camera.up.set(0, 1, 0);
+                camera.rotation.set(0, 0, 0);
+                updateCameraPosition();
+                _notifyCameraRadius();
+            }
+            window.setCameraViewMode = function (mode) {
+                var m = (mode === 'hud' || mode === 'chase') ? mode : 'free';
+                var wasAttached = isAttachedCamera();
+                cameraViewMode = m;
+                if (m === 'free' && wasAttached && modelWrapper) {
+                    if (trajectoryLine && trajectoryLine.geometry && trajectoryVertexCountFull > 0) {
+                        trajectoryLine.geometry.setDrawRange(0, trajectoryVertexCountFull);
+                    }
+                    resetFreeOrbitAroundModel();
+                } else if (isAttachedCamera() && modelWrapper) {
+                    updateAttachedCamera();
+                    _lastAttachedImageryNotifyMs = 0;
+                    _notifyAttachedCameraImagery();
+                }
+                if (typeof _refreshImageryDisplay === 'function') {
+                    _refreshImageryDisplay();
+                }
+            };
+            window.setFirstPersonView = function (enabled) {
+                setCameraViewMode(enabled ? 'chase' : 'free');
+            };
+
+            function updateCameraPosition() {
+                var r = cameraOrbit.radius;
+                camera.up.set(0, 1, 0);
+                camera.position.x = orbitTarget.x + r * Math.sin(cameraOrbit.theta) * Math.cos(cameraOrbit.phi);
+                camera.position.y = orbitTarget.y + r * Math.sin(cameraOrbit.phi);
+                camera.position.z = orbitTarget.z + r * Math.cos(cameraOrbit.theta) * Math.cos(cameraOrbit.phi);
+                camera.lookAt(orbitTarget);
+                var fovRange = zoomRadiusMax - zoomRadiusMin;
+                camera.fov = Math.max(50, Math.min(65, 65 - (r - zoomRadiusMin) * 15 / (fovRange || 1)));
+                camera.near = Math.max(0.15, Math.min(1.0, r * 0.008));
+                camera.updateProjectionMatrix();
+            }
+
+            function syncOrbitFromCamera() {
+                var d = new THREE.Vector3().subVectors(camera.position, orbitTarget);
+                cameraOrbit.radius = Math.max(zoomRadiusMin, Math.min(zoomRadiusMax, d.length()));
+                if (cameraOrbit.radius > 0) {
+                    cameraOrbit.theta = Math.atan2(d.x, d.z);
+                    cameraOrbit.phi = Math.asin(Math.max(-1, Math.min(1, d.y / cameraOrbit.radius)));
+                }
+            }
+
+            function setQuickView(viewName) {
+                if (isAttachedCamera()) return;
+                var r = cameraOrbit.radius;
+                var elev = 0.25;
+                switch (viewName) {
+                    case 'top':
+                        cameraOrbit.theta = 0;
+                        cameraOrbit.phi = Math.PI / 2 - 0.02;
+                        break;
+                    case 'north':
+                        cameraOrbit.theta = Math.PI;
+                        cameraOrbit.phi = elev;
+                        break;
+                    case 'south':
+                        cameraOrbit.theta = 0;
+                        cameraOrbit.phi = elev;
+                        break;
+                    case 'west':
+                        cameraOrbit.theta = -Math.PI / 2;
+                        cameraOrbit.phi = elev;
+                        break;
+                    case 'east':
+                        cameraOrbit.theta = Math.PI / 2;
+                        cameraOrbit.phi = elev;
+                        break;
+                    case 'default':
+                    default:
+                        cameraOrbit.theta = Math.atan2(0.4, 0.4);
+                        cameraOrbit.phi = Math.asin(Math.max(-1, Math.min(1, 0.9)));
+                        break;
+                }
+                updateCameraPosition();
+                _notifyCameraRadius();
+            }
+
+            var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+            renderer.setPixelRatio(window.devicePixelRatio || 1);
+            renderer.setClearColor(0x87CEEB, 1);
+            container.appendChild(renderer.domElement);
+            renderer.domElement.style.width = '100%';
+            renderer.domElement.style.height = '100%';
+            renderer.domElement.style.display = 'block';
+
+            scene.add(new THREE.AmbientLight(0x404040));
+            var dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+            dirLight.position.set(0, 1, 0);
+            scene.add(dirLight);
+
+            // 虚拟地平面（高度在 setTrajectory 时设为轨迹最低点，与相对高度 0 对齐）
+            var groundSize = 20000;
+            var groundGeo = new THREE.PlaneGeometry(groundSize, groundSize);
+            var groundMat = new THREE.MeshStandardMaterial({
+                color: 0x252a35,
+                side: THREE.DoubleSide,
+                roughness: 0.9,
+                metalness: 0.0
+            });
+            var groundPlane = new THREE.Mesh(groundGeo, groundMat);
+            groundPlane.rotation.x = -Math.PI / 2;
+            groundPlane.position.y = -100;
+            groundPlane.receiveShadow = true;
+            scene.add(groundPlane);
+            var gridHelper = new THREE.GridHelper(groundSize, 100, 0x3a4555, 0x2a3545);
+            gridHelper.position.y = -100;
+            scene.add(gridHelper);
+
+            var modelWrapper = new THREE.Object3D();
+            scene.add(modelWrapper);
+            var currentModel = null;
+            var state = { rollDeg: 0, pitchDeg: 0, yawDeg: 0, throttle: 0 };
+            var targetState = { rollDeg: 0, pitchDeg: 0, yawDeg: 0, throttle: 0 };
+            var propellerMeshes = [];
+            var propellerMeshesZ = [];
+            var PROPELLER_RPM_SCALE = 12;
+            var targetPosition = new THREE.Vector3(0, 0, 0);
+            var smoothSpeed = 10;
+            var lastAnimTime = 0;
+            var hasReceivedUpdate = false;
+            var d2r = Math.PI / 180;
+            function lerpAngle(current, target, factor) {
+                var delta = target - current;
+                while (delta > 180) delta -= 360;
+                while (delta < -180) delta += 360;
+                return current + delta * factor;
+            }
+            var initialLon = 0, initialLat = 0;
+            var trajectoryOriginLocked = false;
+            var trajectoryLine = null;
+            var trajectoryPointsFull = null;
+            var trajectoryVertexCountFull = 0;
+            var currentTrajectoryIndex = -1;
+            var METERS_PER_DEG_LAT = 111320;
+            function wgs84ToGcj02(lng, lat) {
+                if (lng < 73 || lng > 135 || lat < 18 || lat > 54) return { lat: lat, lng: lng };
+                var a = 6378245.0, ee = 0.00669342162296594323;
+                function transformLat(x, y) {
+                    var ret = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+                    ret += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2 / 3;
+                    ret += (20 * Math.sin(y * Math.PI) + 40 * Math.sin(y / 3 * Math.PI)) * 2 / 3;
+                    ret += (160 * Math.sin(y / 12 * Math.PI) + 320 * Math.sin(y * Math.PI / 30)) * 2 / 3;
+                    return ret;
+                }
+                function transformLng(x, y) {
+                    var ret = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+                    ret += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2 / 3;
+                    ret += (20 * Math.sin(x * Math.PI) + 40 * Math.sin(x / 3 * Math.PI)) * 2 / 3;
+                    ret += (150 * Math.sin(x / 12 * Math.PI) + 300 * Math.sin(x / 30 * Math.PI)) * 2 / 3;
+                    return ret;
+                }
+                var dLat = transformLat(lng - 105, lat - 35);
+                var dLng = transformLng(lng - 105, lat - 35);
+                var radLat = lat / 180 * Math.PI;
+                var magic = Math.sin(radLat);
+                magic = 1 - ee * magic * magic;
+                var sqrtMagic = Math.sqrt(magic);
+                dLat = (dLat * 180) / ((a * (1 - ee)) / (magic * sqrtMagic) * Math.PI);
+                dLng = (dLng * 180) / (a / sqrtMagic * Math.cos(radLat) * Math.PI);
+                return { lat: lat + dLat, lng: lng + dLng };
+            }
+            function lonLatAltToLocal(lon, lat, alt) {
+                var cosLat = Math.cos(initialLat * d2r);
+                var x = (lon - initialLon) * METERS_PER_DEG_LAT * cosLat;
+                var z = -(lat - initialLat) * METERS_PER_DEG_LAT;
+                var y = typeof alt === 'number' ? alt : 0;
+                return { x: -x, y: y, z: -z };
+            }
+            function localToLonLat(localX, localZ) {
+                var cosLat = Math.cos(initialLat * d2r);
+                var lon = initialLon - localX / (METERS_PER_DEG_LAT * cosLat);
+                var lat = initialLat + localZ / METERS_PER_DEG_LAT;
+                return { lon: lon, lat: lat };
+            }
+
+            function applyAttitude() {
+                if (!currentModel) return;
+                currentModel.rotation.x = state.pitchDeg * d2r;
+                modelWrapper.rotation.y = -(state.yawDeg * d2r + Math.PI);
+                currentModel.rotation.z = -state.rollDeg * d2r;
+            }
+
+            function _applyGroundReference(groundY) {
+                trajectoryGroundY = groundY;
+                groundPlane.position.y = groundY;
+                gridHelper.position.y = groundY;
+                if (flatImageryMesh && flatImageryMesh.geometry) {
+                    var pos = flatImageryMesh.geometry.attributes.position;
+                    if (pos && pos.array && pos.array.length >= 12) {
+                        for (var i = 1; i < pos.array.length; i += 3) {
+                            pos.array[i] = groundY;
+                        }
+                        pos.needsUpdate = true;
+                        flatImageryMesh.geometry.computeVertexNormals();
+                    }
+                }
+            }
+
+            // 实时模式：仅设置原点与地平面，无轨迹线；之后仅通过 updateAircraft 更新位置与姿态
+            window.setInitialPosition = function (lon, lat, alt) {
+                if (typeof lon !== 'number' || typeof lat !== 'number') return;
+                initialLon = lon;
+                initialLat = lat;
+                trajectoryOriginLocked = true;
+                var altM = typeof alt === 'number' ? alt : 0;
+                var localZero = lonLatAltToLocal(lon, lat, 0);
+                var localAircraft = lonLatAltToLocal(lon, lat, altM);
+                _applyGroundReference(localZero.y);
+                if (!terrainMesh && !flatImageryMesh) {
+                    groundPlane.visible = true;
+                    gridHelper.visible = true;
+                }
+                orbitTarget.set(localAircraft.x, localAircraft.y, localAircraft.z);
+                targetPosition.set(localAircraft.x, localAircraft.y, localAircraft.z);
+                cameraOrbit.radius = 150;
+                cameraOrbit.theta = Math.atan2(0.4, 0.4);
+                cameraOrbit.phi = Math.asin(Math.max(-1, Math.min(1, 0.9)));
+                updateCameraPosition();
+                if (modelWrapper) modelWrapper.position.copy(targetPosition);
+                hasReceivedUpdate = true;
+                currentTrajectoryIndex = -1;
+            };
+
+            window.setTrajectory = function (data) {
+                if (!data || !data.trajectory || !data.initialPosition) return;
+                var liveMode = !!data.liveMode;
+                var lockOrigin = !!data.lockOrigin;
+                var groundAtZero = !!data.groundAtZero;
+                // 允许 1 个点：复制为 2 点以满足后续逻辑（实时模式最小轨迹）
+                var traj = data.trajectory;
+                if (traj.length === 1) {
+                    traj = [traj[0], traj[0]];
+                }
+                if (traj.length < 2) return;
+                if (!trajectoryOriginLocked || !lockOrigin) {
+                    initialLon = data.initialPosition[0];
+                    initialLat = data.initialPosition[1];
+                    if (lockOrigin) trajectoryOriginLocked = true;
+                }
+                // 不在此处移除地形：地形由 setTerrain 单独管理，轨迹重试时不应覆盖已下发的地形
+                var points = [];
+                for (var i = 0; i < traj.length; i++) {
+                    var p = traj[i].position;
+                    if (!p || p.length < 3) continue;
+                    var local = lonLatAltToLocal(p[0], p[1], p[2]);
+                    points.push(local.x, local.y, local.z);
+                }
+                if (points.length < 6) return;
+                if (trajectoryLine) {
+                    scene.remove(trajectoryLine);
+                    trajectoryLine.geometry.dispose();
+                }
+                trajectoryPointsFull = points.slice(0);
+                trajectoryVertexCountFull = points.length / 3;
+                var lineGeo = new THREE.BufferGeometry();
+                lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(points), 3));
+                lineGeo.setDrawRange(0, trajectoryVertexCountFull);
+                var lineMat = new THREE.LineBasicMaterial({ color: 0x00aaff, linewidth: 1 });
+                trajectoryLine = new THREE.Line(lineGeo, lineMat);
+                scene.add(trajectoryLine);
+                var vecs = [];
+                for (var i = 0; i < points.length; i += 3) {
+                    vecs.push(new THREE.Vector3(points[i], points[i + 1], points[i + 2]));
+                }
+                var box = new THREE.Box3().setFromPoints(vecs);
+                var center = new THREE.Vector3();
+                var size = new THREE.Vector3();
+                box.getCenter(center);
+                box.getSize(size);
+                var minY = box.min.y;
+                var groundY = (groundAtZero || liveMode) && !terrainMesh ? 0 : minY;
+                _applyGroundReference(groundY);
+                if (!terrainMesh && !flatImageryMesh) {
+                    groundPlane.visible = true;
+                    gridHelper.visible = true;
+                }
+                if (!liveMode) {
+                    var maxDim = Math.max(size.x, size.y, size.z, 50);
+                    var distance = Math.max(maxDim * 2.2, 80);
+                    distance = Math.min(distance, zoomRadiusMax);
+                    orbitTarget.copy(center);
+                    cameraOrbit.radius = distance;
+                    cameraOrbit.theta = Math.atan2(0.4, 0.4);
+                    cameraOrbit.phi = Math.asin(Math.max(-1, Math.min(1, 0.9)));
+                    updateCameraPosition();
+                }
+            };
+
+            var terrainMesh = null;
+            var flatImageryMesh = null;
+            var trajectoryGroundY = 0;
+            function _removeFlatImageryMesh() {
+                if (flatImageryMesh) {
+                    if (flatImageryMesh.material.map) flatImageryMesh.material.map.dispose();
+                    scene.remove(flatImageryMesh);
+                    if (flatImageryMesh.geometry) flatImageryMesh.geometry.dispose();
+                    if (flatImageryMesh.material) flatImageryMesh.material.dispose();
+                    flatImageryMesh = null;
+                }
+            }
+            window.clearTerrain = function () {
+                if (terrainMesh) {
+                    if (terrainMesh.material.map) terrainMesh.material.map.dispose();
+                    scene.remove(terrainMesh);
+                    if (terrainMesh.geometry) terrainMesh.geometry.dispose();
+                    if (terrainMesh.material) terrainMesh.material.dispose();
+                    terrainMesh = null;
+                }
+                _removeFlatImageryMesh();
+                _pendingImageryConfig = null;
+                _imageryHighZoomApplied = false;
+                _lastAppliedImageryConfig = null;
+                trajectoryOriginLocked = false;
+                groundPlane.visible = true;
+                gridHelper.visible = true;
+            };
+            window.setTerrain = function (data) {
+                if (!data || !data.heights || !data.initialPosition || data.initialPosition.length < 2) return;
+                var minLat = data.minLat, maxLat = data.maxLat, minLon = data.minLon, maxLon = data.maxLon;
+                var resX = data.resolutionX, resY = data.resolutionY;
+                if (typeof minLat !== 'number' || typeof maxLat !== 'number' || typeof minLon !== 'number' || typeof maxLon !== 'number' ||
+                    !resX || !resY || !data.heights.length) return;
+                initialLon = data.initialPosition[0];
+                initialLat = data.initialPosition[1];
+                var minTerrain = typeof data.minTerrainElevation === 'number' ? data.minTerrainElevation : (Math.min.apply(null, data.heights) || 0);
+                var refElev = typeof data.referenceElevation === 'number' ? data.referenceElevation : minTerrain;
+                var groundRef = typeof data.trajectoryMinAltitude === 'number' ? data.trajectoryMinAltitude : 0;
+                var vertExag = typeof data.verticalExaggeration === 'number' && data.verticalExaggeration > 0 ? data.verticalExaggeration : 1;
+                var useGcj02 = !!data.useGcj02;
+                var gMinLat = data.gcj02MinLat, gMaxLat = data.gcj02MaxLat, gMinLon = data.gcj02MinLon, gMaxLon = data.gcj02MaxLon;
+                if (terrainMesh) {
+                    scene.remove(terrainMesh);
+                    if (terrainMesh.geometry) terrainMesh.geometry.dispose();
+                    if (terrainMesh.material) terrainMesh.material.dispose();
+                    terrainMesh = null;
+                }
+                _removeFlatImageryMesh();
+                var positions = [];
+                var uvs = [];
+                var indices = [];
+                var idx = 0;
+                var lonSpan = maxLon - minLon || 1;
+                var latSpan = maxLat - minLat || 1;
+                var gLonSpan = (useGcj02 && typeof gMaxLon === 'number' && typeof gMinLon === 'number') ? (gMaxLon - gMinLon) || 1 : lonSpan;
+                var gLatSpan = (useGcj02 && typeof gMaxLat === 'number' && typeof gMinLat === 'number') ? (gMaxLat - gMinLat) || 1 : latSpan;
+                for (var j = 0; j < resY; j++) {
+                    for (var i = 0; i < resX; i++) {
+                        var lat = minLat + (j / (resY - 1)) * latSpan;
+                        var lon = minLon + (i / (resX - 1)) * lonSpan;
+                        var local = lonLatAltToLocal(lon, lat, 0);
+                        var rawH = data.heights[idx] || 0;
+                        var y = ((rawH - refElev) + groundRef) * vertExag;
+                        positions.push(local.x, y, local.z);
+                        if (useGcj02 && typeof gMinLon === 'number' && typeof gMaxLon === 'number' && typeof gMinLat === 'number' && typeof gMaxLat === 'number') {
+                            var gcj = wgs84ToGcj02(lon, lat);
+                            uvs.push(1 - (gcj.lng - gMinLon) / gLonSpan, 1 - (gMaxLat - gcj.lat) / gLatSpan);
+                        } else {
+                            uvs.push(1 - (lon - minLon) / lonSpan, 1 - (maxLat - lat) / latSpan);
+                        }
+                        idx++;
+                    }
+                }
+                for (var j = 0; j < resY - 1; j++) {
+                    for (var i = 0; i < resX - 1; i++) {
+                        var a = j * resX + i, b = a + 1, c = a + resX, d = c + 1;
+                        indices.push(a, c, b, b, c, d);
+                    }
+                }
+                var geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+                geo.setIndex(indices);
+                geo.computeVertexNormals();
+                var mat = new THREE.MeshStandardMaterial({
+                    color: 0x5a6b5d,
+                    roughness: 0.8,
+                    metalness: 0.0,
+                    flatShading: false,
+                    side: THREE.DoubleSide
+                });
+                terrainMesh = new THREE.Mesh(geo, mat);
+                terrainMesh.position.y = -1;
+                terrainMesh.frustumCulled = false;
+                terrainMesh.receiveShadow = true;
+                scene.add(terrainMesh);
+                groundPlane.visible = false;
+                gridHelper.visible = false;
+                if (typeof _pendingImageryConfig !== 'undefined' && _pendingImageryConfig) {
+                    _applyTerrainImagery(_pendingImageryConfig);
+                    _pendingImageryConfig = null;
+                }
+            };
+
+            var _pendingImageryConfig = null;
+            var _imageryHighZoomApplied = false;
+            var _lastAppliedImageryConfig = null; // 上次已应用的贴图配置，用于比对避免重复加载
+            var _imageryConfigEpsilon = 1e-6;
+            var TILE_SIZE = 256;
+            function _imageryConfigEquals(a, b) {
+                if (!a || !b) return false;
+                return Math.abs((a.minLat || 0) - (b.minLat || 0)) < _imageryConfigEpsilon &&
+                    Math.abs((a.maxLat || 0) - (b.maxLat || 0)) < _imageryConfigEpsilon &&
+                    Math.abs((a.minLon || 0) - (b.minLon || 0)) < _imageryConfigEpsilon &&
+                    Math.abs((a.maxLon || 0) - (b.maxLon || 0)) < _imageryConfigEpsilon &&
+                    ((a.zoom !== undefined ? a.zoom : 18) === (b.zoom !== undefined ? b.zoom : 18));
+            }
+            function latLonToTileXY(z, lat, lon) {
+                var n = Math.pow(2, z);
+                var x = Math.floor((lon + 180) / 360 * n);
+                var latRad = lat * Math.PI / 180;
+                var y = Math.floor((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n);
+                return { x: Math.max(0, Math.min(x, n - 1)), y: Math.max(0, Math.min(y, n - 1)) };
+            }
+            function getTileRange(z, minLat, maxLat, minLon, maxLon) {
+                var sw = latLonToTileXY(z, minLat, minLon);
+                var ne = latLonToTileXY(z, maxLat, maxLon);
+                return {
+                    xMin: Math.min(sw.x, ne.x),
+                    xMax: Math.max(sw.x, ne.x),
+                    yMin: Math.min(sw.y, ne.y),
+                    yMax: Math.max(sw.y, ne.y)
+                };
+            }
+            function loadTileImage(url) {
+                return new Promise(function (resolve, reject) {
+                    var img = new Image();
+                    // 天地图等国内瓦片通常不返回 CORS 头；设置 crossOrigin 会导致 WebView 内全部加载失败
+                    img.onload = function () { resolve(img); };
+                    img.onerror = function () { reject(new Error('Tile load failed: ' + url)); };
+                    img.src = url;
+                });
+            }
+            var MAX_IMAGERY_TILES = 4096;
+            var _imageryLoadGeneration = 0;
+            var _pendingDisposeMap = null;
+            /** 影像贴图用 Basic 材质，避免 Standard 在 HUD/平视 grazing 角下几乎全黑 */
+            function _ensureImageryMaterial(mesh) {
+                if (!mesh || !mesh.material) return;
+                if (mesh.material.type === 'MeshBasicMaterial') return;
+                var old = mesh.material;
+                mesh.material = new THREE.MeshBasicMaterial({
+                    map: old.map || null,
+                    color: old.map ? 0xffffff : (old.color ? old.color.getHex() : 0x5a6b5d),
+                    side: THREE.DoubleSide,
+                    transparent: false,
+                    opacity: 1
+                });
+                old.dispose();
+            }
+            function _ensureFlatImageryMesh(config) {
+                var minLat = config.minLat, maxLat = config.maxLat, minLon = config.minLon, maxLon = config.maxLon;
+                var sw = lonLatAltToLocal(minLon, minLat, 0);
+                var se = lonLatAltToLocal(maxLon, minLat, 0);
+                var ne = lonLatAltToLocal(maxLon, maxLat, 0);
+                var nw = lonLatAltToLocal(minLon, maxLat, 0);
+                var y = trajectoryGroundY;
+                var positions = [sw.x, y, sw.z, se.x, y, se.z, ne.x, y, ne.z, nw.x, y, nw.z];
+                var uvs = [0, 0, 1, 0, 1, 1, 0, 1];
+                var indices = [0, 2, 1, 0, 3, 2];
+                if (flatImageryMesh) {
+                    var geo = flatImageryMesh.geometry;
+                    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                    geo.setIndex(indices);
+                    geo.computeVertexNormals();
+                    return flatImageryMesh;
+                }
+                var geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+                geo.setIndex(indices);
+                geo.computeVertexNormals();
+                var mat = new THREE.MeshBasicMaterial({
+                    color: 0x5a6b5d,
+                    side: THREE.DoubleSide
+                });
+                flatImageryMesh = new THREE.Mesh(geo, mat);
+                flatImageryMesh.position.y = 0;
+                flatImageryMesh.frustumCulled = false;
+                flatImageryMesh.receiveShadow = false;
+                scene.add(flatImageryMesh);
+                return flatImageryMesh;
+            }
+            function _applyTerrainImagery(config, targetMesh) {
+                var mesh = targetMesh || terrainMesh;
+                if (!mesh || !config || !config.urlTemplate) return;
+                _ensureImageryMaterial(mesh);
+                mesh.frustumCulled = false;
+                var isUpgrade = !!config.upgrade;
+                if (!config.force && !isUpgrade && _lastAppliedImageryConfig && _imageryConfigEquals(config, _lastAppliedImageryConfig)) {
+                    return;
+                }
+                if (!config.force && isUpgrade && _lastAppliedImageryConfig) {
+                    var prevZ = _lastAppliedImageryConfig.zoom !== undefined ? _lastAppliedImageryConfig.zoom : 18;
+                    var newZ = config.zoom !== undefined ? config.zoom : 18;
+                    if (newZ <= prevZ && _imageryConfigEquals(config, _lastAppliedImageryConfig)) {
+                        return;
+                    }
+                }
+                if (flatImageryMesh && !terrainMesh) {
+                    if (!isUpgrade) {
+                        _ensureFlatImageryMesh(config);
+                    }
+                    mesh = flatImageryMesh || _ensureFlatImageryMesh(config);
+                }
+                var loadGen = ++_imageryLoadGeneration;
+                var minLat = config.minLat, maxLat = config.maxLat, minLon = config.minLon, maxLon = config.maxLon;
+                var zoom = typeof config.zoom === 'number' ? config.zoom : 18;
+                if (zoom < 18) _imageryHighZoomApplied = false;
+                var range = getTileRange(zoom, minLat, maxLat, minLon, maxLon);
+                var xMin = range.xMin, xMax = range.xMax, yMin = range.yMin, yMax = range.yMax;
+                var numX = xMax - xMin + 1, numY = yMax - yMin + 1;
+                while (numX * numY > MAX_IMAGERY_TILES && zoom > 10) {
+                    zoom--;
+                    range = getTileRange(zoom, minLat, maxLat, minLon, maxLon);
+                    xMin = range.xMin; xMax = range.xMax; yMin = range.yMin; yMax = range.yMax;
+                    numX = xMax - xMin + 1; numY = yMax - yMin + 1;
+                }
+                var subdomains = Array.isArray(config.subdomains) ? config.subdomains : ['0'];
+                var latMid = (minLat + maxLat) * 0.5 * Math.PI / 180;
+                var geoAspect = (maxLon - minLon) * Math.cos(latMid) / (maxLat - minLat || 0.001);
+                var maxDim = 2048;
+                var canvasW, canvasH;
+                if (geoAspect >= 1) {
+                    canvasW = maxDim;
+                    canvasH = Math.max(1, Math.round(maxDim / geoAspect));
+                } else {
+                    canvasH = maxDim;
+                    canvasW = Math.max(1, Math.round(maxDim * geoAspect));
+                }
+                var canvas = document.createElement('canvas');
+                canvas.width = canvasW;
+                canvas.height = canvasH;
+                var ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                var urlTemplate = config.urlTemplate;
+                var queue = [];
+                for (var ty = yMin; ty <= yMax; ty++) {
+                    for (var tx = xMin; tx <= xMax; tx++) {
+                        var url = urlTemplate.replace('{z}', String(zoom)).replace('{x}', String(tx)).replace('{y}', String(ty))
+                            .replace(/\{s\}/g, subdomains[(tx + ty) % subdomains.length]);
+                        queue.push({ tx: tx, ty: ty, url: url });
+                    }
+                }
+                var totalTiles = queue.length;
+                var tilesDrawnCount = 0;
+                var progressiveTex = null;
+                var CONCURRENT = 6;
+                var qIndex = 0;
+                var inFlight = 0;
+                var finalized = false;
+                var sortCenterTx = (xMin + xMax) * 0.5;
+                var sortCenterTy = (yMin + yMax) * 0.5;
+                if (typeof config.centerLat === 'number' && typeof config.centerLon === 'number') {
+                    var cTile = latLonToTileXY(zoom, config.centerLat, config.centerLon);
+                    sortCenterTx = cTile.x;
+                    sortCenterTy = cTile.y;
+                }
+                queue.sort(function (a, b) {
+                    var da = (a.tx - sortCenterTx) * (a.tx - sortCenterTx) + (a.ty - sortCenterTy) * (a.ty - sortCenterTy);
+                    var db = (b.tx - sortCenterTx) * (b.tx - sortCenterTx) + (b.ty - sortCenterTy) * (b.ty - sortCenterTy);
+                    return da - db;
+                });
+                function flushPartialTexture(isFinal) {
+                    if (loadGen !== _imageryLoadGeneration || tilesDrawnCount === 0) return;
+                    if (!progressiveTex) {
+                        progressiveTex = new THREE.CanvasTexture(canvas);
+                        progressiveTex.wrapS = progressiveTex.wrapT = THREE.ClampToEdgeWrapping;
+                        progressiveTex.generateMipmaps = false;
+                        progressiveTex.minFilter = THREE.LinearFilter;
+                        progressiveTex.magFilter = THREE.LinearFilter;
+                    } else {
+                        progressiveTex.needsUpdate = true;
+                    }
+                    // 升级时保留旧贴图/旧网格，全部瓦片拼完再替换（避免跟随/HUD 切换后只显示一块瓦片）
+                    var shouldApplyToMesh = !isUpgrade || isFinal;
+                    if (shouldApplyToMesh) {
+                        if (isUpgrade && flatImageryMesh && !terrainMesh) {
+                            _ensureFlatImageryMesh(config);
+                            mesh = flatImageryMesh;
+                        }
+                        var oldMap = mesh.material.map;
+                        if (progressiveTex !== oldMap) {
+                            mesh.material.map = progressiveTex;
+                            mesh.material.color.set(0xffffff);
+                            mesh.material.transparent = false;
+                            mesh.material.opacity = 1;
+                            mesh.material.needsUpdate = true;
+                            mesh.visible = true;
+                            groundPlane.visible = false;
+                            gridHelper.visible = false;
+                            if (oldMap) {
+                                if (isUpgrade) {
+                                    if (_pendingDisposeMap) _pendingDisposeMap.dispose();
+                                    _pendingDisposeMap = oldMap;
+                                } else {
+                                    oldMap.dispose();
+                                }
+                            }
+                        } else {
+                            mesh.material.color.set(0xffffff);
+                            mesh.material.needsUpdate = true;
+                        }
+                        if (isFinal && progressiveTex) {
+                            if (zoom >= 19) {
+                                progressiveTex.generateMipmaps = false;
+                                progressiveTex.minFilter = THREE.LinearFilter;
+                                progressiveTex.magFilter = THREE.LinearFilter;
+                            } else {
+                                progressiveTex.generateMipmaps = true;
+                                progressiveTex.minFilter = THREE.LinearMipmapLinearFilter;
+                                if (renderer.capabilities && typeof renderer.capabilities.getMaxAnisotropy === 'function') {
+                                    progressiveTex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+                                }
+                            }
+                            progressiveTex.needsUpdate = true;
+                        }
+                        if (!isFinal && !isUpgrade && tilesDrawnCount === 1) {
+                            setInfo('地形影像加载中… ' + tilesDrawnCount + '/' + totalTiles);
+                        }
+                    } else if (!isFinal && tilesDrawnCount % 3 === 0) {
+                        setInfo('地形影像加载中… ' + tilesDrawnCount + '/' + totalTiles);
+                    }
+                    if (renderer && scene && camera) renderer.render(scene, camera);
+                }
+                function finalizeImagery() {
+                    if (loadGen !== _imageryLoadGeneration || finalized) return;
+                    finalized = true;
+                    if (tilesDrawnCount === 0) {
+                        if (_pendingDisposeMap) {
+                            _pendingDisposeMap = null;
+                        }
+                        post({ type: 'imageryFailed', zoom: zoom, reason: 'noTilesLoaded' });
+                        return;
+                    }
+                    flushPartialTexture(true);
+                    if (_pendingDisposeMap) {
+                        _pendingDisposeMap.dispose();
+                        _pendingDisposeMap = null;
+                    }
+                    _refreshImageryDisplay();
+                    setInfo('地形影像已加载');
+                    setTimeout(function () { setInfo(''); }, 2000);
+                    if (zoom === 18) _imageryHighZoomApplied = true;
+                    _lastAppliedImageryConfig = config;
+                    post({ type: 'imageryApplied', zoom: zoom });
+                }
+                function drawOneTile(tile) {
+                    return loadTileImage(tile.url).then(function (img) {
+                        if (loadGen !== _imageryLoadGeneration) return;
+                        var sx = (tile.tx - xMin) / numX * canvasW;
+                        var sy = (tile.ty - yMin) / numY * canvasH;
+                        var sw = canvasW / numX;
+                        var sh = canvasH / numY;
+                        ctx.drawImage(img, 0, 0, TILE_SIZE, TILE_SIZE, sx, sy, sw, sh);
+                        tilesDrawnCount++;
+                        flushPartialTexture(false);
+                    }).catch(function () { });
+                }
+                function pumpQueue() {
+                    if (loadGen !== _imageryLoadGeneration) return;
+                    while (inFlight < CONCURRENT && qIndex < queue.length) {
+                        var tile = queue[qIndex++];
+                        inFlight++;
+                        drawOneTile(tile).finally(function () {
+                            if (loadGen !== _imageryLoadGeneration) return;
+                            inFlight--;
+                            if (qIndex >= queue.length && inFlight === 0) {
+                                finalizeImagery();
+                            } else {
+                                pumpQueue();
+                            }
+                        });
+                    }
+                }
+                pumpQueue();
+            }
+            window.clearImageryCache = function () {
+                _lastAppliedImageryConfig = null;
+                _imageryLoadGeneration++;
+            };
+            function _refreshImageryDisplay() {
+                var mesh = flatImageryMesh || terrainMesh;
+                if (mesh && mesh.material) {
+                    _ensureImageryMaterial(mesh);
+                    mesh.frustumCulled = false;
+                    if (mesh.material.map) {
+                        mesh.material.color.set(0xffffff);
+                        mesh.material.map.needsUpdate = true;
+                        mesh.material.needsUpdate = true;
+                    }
+                    mesh.visible = true;
+                }
+                if (mesh && mesh.material && mesh.material.map) {
+                    groundPlane.visible = false;
+                    gridHelper.visible = false;
+                }
+                if (renderer && scene && camera) renderer.render(scene, camera);
+            }
+            window.refreshImageryIfMissing = function () {
+                resize();
+                _refreshImageryDisplay();
+                var imageryMesh = flatImageryMesh || terrainMesh;
+                if (imageryMesh && imageryMesh.material && imageryMesh.material.map) {
+                    return;
+                }
+                if (_lastAppliedImageryConfig && imageryMesh) {
+                    var cfg = Object.assign({}, _lastAppliedImageryConfig, { force: true });
+                    _lastAppliedImageryConfig = null;
+                    _applyTerrainImagery(cfg, imageryMesh);
+                }
+            };
+            window.setTerrainImagery = function (config) {
+                if (!config || !config.urlTemplate) return;
+                if (terrainMesh) {
+                    _applyTerrainImagery(config);
+                    return;
+                }
+                _pendingImageryConfig = config;
+                var mesh = _ensureFlatImageryMesh(config);
+                groundPlane.visible = false;
+                gridHelper.visible = false;
+                _applyTerrainImagery(config, mesh);
+            };
+
+            window.updateAircraft = function (data) {
+                if (!data) return;
+                if (typeof data.roll === 'number') targetState.rollDeg = data.roll;
+                if (typeof data.pitch === 'number') targetState.pitchDeg = data.pitch;
+                if (typeof data.yaw === 'number') targetState.yawDeg = data.yaw;
+                if (typeof data.throttle === 'number') targetState.throttle = Math.max(0, Math.min(100, data.throttle));
+                if (typeof data.trajectoryIndex === 'number') currentTrajectoryIndex = data.trajectoryIndex;
+                if (data.position && Array.isArray(data.position) && data.position.length >= 3) {
+                    var local = lonLatAltToLocal(data.position[0], data.position[1], data.position[2]);
+                    targetPosition.set(local.x, local.y, local.z);
+                }
+                if (trajectoryLine && trajectoryLine.geometry) {
+                    var n = isAttachedCamera() && currentTrajectoryIndex >= 0
+                        ? Math.min(currentTrajectoryIndex + 1, trajectoryVertexCountFull)
+                        : trajectoryVertexCountFull;
+                    trajectoryLine.geometry.setDrawRange(0, Math.max(1, n));
+                }
+                if (!hasReceivedUpdate) {
+                    modelWrapper.position.copy(targetPosition);
+                    state.rollDeg = targetState.rollDeg;
+                    state.pitchDeg = targetState.pitchDeg;
+                    state.yawDeg = targetState.yawDeg;
+                    state.throttle = targetState.throttle;
+                    hasReceivedUpdate = true;
+                }
+            };
+
+            var loader = new THREE.GLTFLoader();
+            // 从 URL 读取机型（主界面传入 ?vehicleType=copter|plane）
+            var urlParams = new URLSearchParams(window.location.search);
+            var vehicleTypeFromUrl = (urlParams.get('vehicleType') || 'plane').toLowerCase();
+            var AIRCRAFT_TARGET_MAX = vehicleTypeFromUrl === 'copter' ? 6 : 14;
+            var AIRCRAFT_FALLBACK_SCALE = vehicleTypeFromUrl === 'copter' ? 4 : 10;
+            // 固定翼：INAV V 尾/常规固定翼
+            var planeModelUrls = [
+                '../inav/models/model_vtail_plane.gltf',
+                '../inav/models/model_vtail_plane.glb',
+                '../inav/models/model_twin_plane.gltf',
+                '../inav/models/model_twin_plane.glb',
+                '../inav/models/model_vtail_single_servo_plane.gltf',
+                '../inav/models/model_rudderless_plane.gltf',
+                '../inav/models/model_fallback.gltf',
+                '../inav/models/model_fallback.glb'
+            ];
+            // 多旋翼：INAV 多轴模型
+            var copterModelUrls = [
+                '../inav/models/model_quad_x.gltf',
+                '../inav/models/model_hex_x.gltf',
+                '../inav/models/model_hex_plus.gltf',
+                '../inav/models/model_quad_atail.gltf',
+                '../inav/models/model_quad_vtail.gltf',
+                '../inav/models/model_y6.gltf',
+                '../inav/models/model_y4.gltf',
+                '../inav/models/model_tricopter.gltf',
+                '../inav/models/model_fallback.gltf',
+                '../inav/models/model_fallback.glb'
+            ];
+            var modelUrls = vehicleTypeFromUrl === 'copter' ? copterModelUrls : planeModelUrls;
+
+            function tryNext(idx) {
+                if (idx >= modelUrls.length) {
+                    setInfo('模型加载失败');
+                    post({ type: 'error', message: '飞机模型加载失败' });
+                    post({ type: 'sceneReady' });
+                    return;
+                }
+                var url = modelUrls[idx];
+                setInfo('加载模型: ' + url.split('/').pop());
+                loader.load(url, function (gltf) {
+                    var obj = gltf.scene;
+                    obj.position.set(0, 0, 0);
+                    obj.rotation.set(0, 0, 0);
+                    obj.scale.set(1, 1, 1);
+                    obj.updateMatrixWorld(true);
+                    var box0 = new THREE.Box3().setFromObject(obj);
+                    var size0 = new THREE.Vector3();
+                    box0.getSize(size0);
+                    var max0 = Math.max(size0.x, size0.y, size0.z);
+                    if (isFinite(max0) && max0 > 0) {
+                        var s = AIRCRAFT_TARGET_MAX / max0;
+                        obj.scale.setScalar(s);
+                        obj.updateMatrixWorld(true);
+                        var box = new THREE.Box3().setFromObject(obj);
+                        var center = new THREE.Vector3();
+                        box.getCenter(center);
+                        obj.position.sub(center);
+                    } else {
+                        obj.scale.setScalar(AIRCRAFT_FALLBACK_SCALE);
+                    }
+                    currentModel = obj;
+                    var toolbar = document.getElementById('view-toolbar');
+                    if (toolbar) {
+                        toolbar.style.display = 'flex';
+                        toolbar.querySelectorAll('button[data-view]').forEach(function (btn) {
+                            btn.addEventListener('click', function () { setQuickView(btn.getAttribute('data-view')); });
+                        });
+                    }
+                    propellerMeshes = [];
+                    propellerMeshesZ = [];
+                    var boxRoot = new THREE.Box3().setFromObject(obj);
+                    var sizeRoot = new THREE.Vector3();
+                    boxRoot.getSize(sizeRoot);
+                    var maxRoot = Math.max(sizeRoot.x, sizeRoot.y, sizeRoot.z) || 1;
+                    function isBladeLikeName(name) {
+                        var n = (name || '').toLowerCase();
+                        if (n.indexOf('hub') >= 0 || n.indexOf('engine') >= 0 || n.indexOf('base') >= 0 || n.indexOf('axis') >= 0 || n.indexOf('shaft') >= 0 || n.indexOf('center') >= 0 || n.indexOf('mount') >= 0) return false;
+                        return n.indexOf('blade') >= 0 || n.indexOf('prop') >= 0 || n.indexOf('rotor') >= 0 || n.indexOf('fan') >= 0 || n.indexOf('spin') >= 0;
+                    }
+                    function isFlatBladeShape(size) {
+                        var maxD = Math.max(size.x, size.y, size.z);
+                        var minD = Math.min(size.x, size.y, size.z);
+                        return maxD > 0 && minD / maxD < 0.35;
+                    }
+                    obj.traverse(function (node) {
+                        if (!node.isMesh) return;
+                        var n = (node.name || '').toLowerCase();
+                        if (!isBladeLikeName(node.name)) return;
+                        var box = new THREE.Box3().setFromObject(node);
+                        var size = new THREE.Vector3();
+                        box.getSize(size);
+                        var maxDim = Math.max(size.x, size.y, size.z);
+                        if (maxDim > maxRoot * 0.5) return;
+                        propellerMeshes.push(node);
+                    });
+                    if (propellerMeshes.length === 0 && propellerMeshesZ.length === 0) {
+                        var candidates = [];
+                        obj.traverse(function (node) {
+                            if (node === obj) return;
+                            if (!node.isMesh) return;
+                            var box = new THREE.Box3().setFromObject(node);
+                            var size = new THREE.Vector3();
+                            box.getSize(size);
+                            var maxDim = Math.max(size.x, size.y, size.z);
+                            var minDim = Math.min(size.x, size.y, size.z);
+                            if (maxDim <= 0 || maxDim >= maxRoot * 0.35) return;
+                            var flatScore = minDim / maxDim;
+                            candidates.push({ node: node, maxDim: maxDim, flatScore: flatScore });
+                        });
+                        candidates.sort(function (a, b) {
+                            if (Math.abs(a.flatScore - b.flatScore) < 0.1) return a.maxDim - b.maxDim;
+                            return a.flatScore - b.flatScore;
+                        });
+                        for (var c = 0; c < Math.min(3, candidates.length); c++) {
+                            if (candidates[c].flatScore < 0.5) propellerMeshesZ.push(candidates[c].node);
+                        }
+                    }
+                    if (propellerMeshes.length === 0 && propellerMeshesZ.length === 0 && obj.children.length >= 1) {
+                        var lastChild = obj.children[obj.children.length - 1];
+                        if (lastChild.isMesh) {
+                            var boxLast = new THREE.Box3().setFromObject(lastChild);
+                            var sizeLast = new THREE.Vector3();
+                            boxLast.getSize(sizeLast);
+                            var maxLast = Math.max(sizeLast.x, sizeLast.y, sizeLast.z);
+                            if (maxLast > 0 && maxLast < maxRoot * 0.5) propellerMeshesZ.push(lastChild);
+                        }
+                    }
+                    modelWrapper.add(obj);
+                    applyAttitude();
+                    setInfo(vehicleTypeFromUrl === 'copter' ? '多旋翼模型已显示' : '固定翼模型已显示');
+                    post({ type: 'sceneReady' });
+                }, undefined, function () {
+                    tryNext(idx + 1);
+                });
+            }
+
+            // 日志回放用：按 INAV 机型名切换模型（如 quad_x, flying_wing, fallback）
+            var _lastSetAircraftModelName = null;
+            window.setAircraftModel = function (name) {
+                var n = (name || '').toLowerCase();
+                var isCopterName = n.indexOf('quad') >= 0 || n.indexOf('hex') >= 0 || n.indexOf('y6') >= 0 || n.indexOf('y4') >= 0 || n.indexOf('tricopter') >= 0 || n === 'xyz' || n === 'fc';
+                if (_lastSetAircraftModelName === n && currentModel !== null) return;
+                _lastSetAircraftModelName = n;
+                modelUrls = isCopterName ? copterModelUrls : planeModelUrls;
+                while (modelWrapper.children.length) modelWrapper.remove(modelWrapper.children[0]);
+                currentModel = null;
+                propellerMeshes = [];
+                propellerMeshesZ = [];
+                tryNext(0);
+            };
+
+            function resize() {
+                var w = container.clientWidth || 1;
+                var h = container.clientHeight || 1;
+                renderer.setSize(w, h, false);
+                camera.aspect = w / h;
+                if (!isAttachedCamera()) {
+                    var r = cameraOrbit.radius;
+                    var fovRange = zoomRadiusMax - zoomRadiusMin;
+                    camera.fov = Math.max(50, Math.min(65, 65 - (r - zoomRadiusMin) * 15 / (fovRange || 1)));
+                    camera.near = Math.max(0.15, Math.min(1.0, r * 0.008));
+                }
+                camera.updateProjectionMatrix();
+            }
+
+            var el = renderer.domElement;
+            var _worldUp = new THREE.Vector3(0, 1, 0);
+            el.style.cursor = 'grab';
+            el.style.touchAction = 'none';
+
+            function _orbitSensitivity() {
+                return 2.8 / Math.max(el.clientHeight || 480, 240);
+            }
+
+            function _updatePanAxes() {
+                _panViewDir.subVectors(orbitTarget, camera.position).normalize();
+                _panRight.crossVectors(_panViewDir, _worldUp);
+                if (_panRight.lengthSq() < 1e-8) {
+                    _panRight.set(1, 0, 0);
+                } else {
+                    _panRight.normalize();
+                }
+                _panUp.crossVectors(_panRight, _panViewDir).normalize();
+            }
+
+            function _applyPan(clientX, clientY) {
+                _updatePanAxes();
+                var k = cameraOrbit.radius * panSpeedScale;
+                orbitTarget.copy(pan.startTarget);
+                orbitTarget.addScaledVector(_panRight, (clientX - pan.startX) * k);
+                orbitTarget.addScaledVector(_panUp, -(clientY - pan.startY) * k);
+                updateCameraPosition();
+                _scheduleImageryDisplayRefresh();
+            }
+
+            function _applyOrbitDrag(clientX, clientY) {
+                var sens = _orbitSensitivity();
+                var dx = (clientX - drag.startX) * sens;
+                var dy = (clientY - drag.startY) * sens;
+                cameraOrbit.theta = drag.startTheta - dx;
+                cameraOrbit.phi = Math.max(-Math.PI / 2 + 0.08, Math.min(Math.PI / 2 - 0.08, drag.startPhi - dy));
+                updateCameraPosition();
+                _scheduleImageryDisplayRefresh();
+            }
+
+            function _endPointerInteraction() {
+                var wasInteracting = drag.active || pan.active;
+                drag.active = false;
+                pan.active = false;
+                el.style.cursor = 'grab';
+                window.removeEventListener('mousemove', _onWindowMouseMove);
+                window.removeEventListener('mouseup', _onWindowMouseUp);
+                if (wasInteracting) _notifyCameraRadius();
+            }
+
+            function _onWindowMouseMove(e) {
+                if (pan.active) {
+                    _applyPan(e.clientX, e.clientY);
+                    return;
+                }
+                if (drag.active) {
+                    _applyOrbitDrag(e.clientX, e.clientY);
+                }
+            }
+
+            function _onWindowMouseUp(e) {
+                if (e.button === 0 || e.button === 1 || e.button === 2) {
+                    _endPointerInteraction();
+                }
+            }
+
+            function _beginPointerInteraction() {
+                window.addEventListener('mousemove', _onWindowMouseMove);
+                window.addEventListener('mouseup', _onWindowMouseUp);
+            }
+
+            el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+            el.addEventListener('mousedown', function (e) {
+                if (isAttachedCamera()) return;
+                var wantPan = e.button === 2 || e.button === 1 || (e.button === 0 && e.shiftKey);
+                if (wantPan) {
+                    e.preventDefault();
+                    pan.active = true;
+                    drag.active = false;
+                    pan.startX = e.clientX;
+                    pan.startY = e.clientY;
+                    pan.startTarget.copy(orbitTarget);
+                    el.style.cursor = 'grabbing';
+                    _beginPointerInteraction();
+                } else if (e.button === 0) {
+                    syncOrbitFromCamera();
+                    drag.active = true;
+                    pan.active = false;
+                    drag.startX = e.clientX;
+                    drag.startY = e.clientY;
+                    drag.startPhi = cameraOrbit.phi;
+                    drag.startTheta = cameraOrbit.theta;
+                    el.style.cursor = 'grabbing';
+                    _beginPointerInteraction();
+                }
+            });
+            el.addEventListener('dblclick', function (e) {
+                if (isAttachedCamera() || !modelWrapper) return;
+                e.preventDefault();
+                orbitTarget.copy(modelWrapper.position);
+                updateCameraPosition();
+                _notifyCameraRadius();
+            });
+            el.addEventListener('wheel', function (e) {
+                e.preventDefault();
+                if (cameraViewMode === 'chase') {
+                    var delta = e.deltaY > 0 ? 1 : -1;
+                    firstPersonDistance = Math.max(firstPersonDistanceMin, Math.min(firstPersonDistanceMax, firstPersonDistance + delta * 8));
+                    updateFirstPersonCamera();
+                    _notifyChaseCameraRadius();
+                    return;
+                }
+                if (cameraViewMode === 'hud') {
+                    return;
+                }
+                var delta = e.deltaY > 0 ? 1 : -1;
+                var factor = 1 + delta * 0.12;
+                cameraOrbit.radius = Math.max(zoomRadiusMin, Math.min(zoomRadiusMax, cameraOrbit.radius * factor));
+                updateCameraPosition();
+                _notifyCameraRadius();
+            }, { passive: false });
+            el.addEventListener('touchstart', function (e) {
+                if (isAttachedCamera()) return;
+                if (e.touches.length === 2) {
+                    pan.active = true;
+                    var c = touchCenter(e.touches);
+                    pan.startX = c.x;
+                    pan.startY = c.y;
+                    pan.startTarget.copy(orbitTarget);
+                    pinch.startDistance = touchDistance(e.touches);
+                    pinch.startRadius = cameraOrbit.radius;
+                } else if (e.touches.length === 1) {
+                    syncOrbitFromCamera();
+                    drag.active = true;
+                    drag.startX = e.touches[0].clientX;
+                    drag.startY = e.touches[0].clientY;
+                    drag.startPhi = cameraOrbit.phi;
+                    drag.startTheta = cameraOrbit.theta;
+                }
+            }, { passive: true });
+            el.addEventListener('touchmove', function (e) {
+                if (pan.active && e.touches.length === 2) {
+                    e.preventDefault();
+                    var d = touchDistance(e.touches);
+                    var cx = 0.5 * (e.touches[0].clientX + e.touches[1].clientX);
+                    var cy = 0.5 * (e.touches[0].clientY + e.touches[1].clientY);
+                    cameraOrbit.radius = Math.max(zoomRadiusMin, Math.min(zoomRadiusMax, pinch.startRadius * (pinch.startDistance / d)));
+                    _applyPan(cx, cy);
+                    _notifyCameraRadius();
+                    return;
+                }
+                if (!drag.active || e.touches.length !== 1) return;
+                e.preventDefault();
+                _applyOrbitDrag(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: false });
+            el.addEventListener('touchend', function (e) {
+                if (e.touches.length === 0) {
+                    if (drag.active || pan.active) _notifyCameraRadius();
+                    drag.active = false;
+                    pan.active = false;
+                } else if (e.touches.length === 1) {
+                    pan.active = false;
+                } else if (e.touches.length === 2) {
+                    drag.active = false;
+                }
+            }, { passive: true });
+            el.addEventListener('touchcancel', function () {
+                if (drag.active || pan.active) _notifyCameraRadius();
+                drag.active = false;
+                pan.active = false;
+            }, { passive: true });
+
+            var _tailLocal = new THREE.Vector3(0, 0, 55);
+            var _noseLocal = new THREE.Vector3(0, 0.12, -14);
+            var FIRST_PERSON_MIN_HEIGHT_ABOVE_GROUND = 3;
+            function updateHudCamera() {
+                modelWrapper.updateMatrixWorld(true);
+                if (!currentModel) return;
+                _noseLocal.set(0, 0.12, -14);
+                currentModel.localToWorld(_noseLocal);
+                camera.position.copy(_noseLocal);
+                var minY = trajectoryGroundY + FIRST_PERSON_MIN_HEIGHT_ABOVE_GROUND;
+                if (camera.position.y < minY) camera.position.y = minY;
+                currentModel.getWorldQuaternion(camera.quaternion);
+                camera.fov = 72;
+                camera.near = 0.08;
+                camera.far = 10000;
+                camera.updateProjectionMatrix();
+            }
+            function updateFirstPersonCamera() {
+                if (cameraViewMode === 'hud') {
+                    updateHudCamera();
+                    return;
+                }
+                modelWrapper.updateMatrixWorld(true);
+                if (!currentModel) return;
+                var dist = firstPersonDistance;
+                // 机尾上方，俯视机头方向，滚轮拉远/拉近时能看到下方地图
+                _tailLocal.set(0, dist * 0.42, dist);
+                currentModel.localToWorld(_tailLocal);
+                camera.position.copy(_tailLocal);
+                var minY = trajectoryGroundY + FIRST_PERSON_MIN_HEIGHT_ABOVE_GROUND;
+                if (camera.position.y < minY) {
+                    camera.position.y = minY;
+                }
+                var lookAtPt = new THREE.Vector3();
+                currentModel.getWorldPosition(lookAtPt);
+                lookAtPt.y = Math.max(trajectoryGroundY + 2, lookAtPt.y - Math.max(12, dist * 0.15));
+                camera.up.set(0, 1, 0);
+                camera.lookAt(lookAtPt);
+                var t = (dist - firstPersonDistanceMin) / (firstPersonDistanceMax - firstPersonDistanceMin || 1);
+                camera.fov = 48 + t * 14;
+                camera.near = Math.max(0.15, Math.min(1.0, dist * 0.012));
+                camera.updateProjectionMatrix();
+            }
+            function updateAttachedCamera(now) {
+                if (!modelWrapper) return;
+                if (cameraViewMode === 'hud') updateHudCamera();
+                else if (cameraViewMode === 'chase') updateFirstPersonCamera();
+                _notifyAttachedCameraImagery(now);
+            }
+            var _attachedImageryRefreshFrame = 0;
+            function animate(now) {
+                requestAnimationFrame(animate);
+                now = typeof now === 'number' ? now : (performance && performance.now ? performance.now() : Date.now());
+                var deltaTime = lastAnimTime > 0 ? (now - lastAnimTime) / 1000 : 0.016;
+                lastAnimTime = now;
+                var factor = 1 - Math.exp(-smoothSpeed * Math.min(deltaTime, 0.1));
+                modelWrapper.position.lerp(targetPosition, factor);
+                state.rollDeg = lerpAngle(state.rollDeg, targetState.rollDeg, factor);
+                state.pitchDeg = lerpAngle(state.pitchDeg, targetState.pitchDeg, factor);
+                state.yawDeg = lerpAngle(state.yawDeg, targetState.yawDeg, factor);
+                state.throttle = state.throttle + (targetState.throttle - state.throttle) * factor;
+                applyAttitude();
+                var throttleNorm = Math.max(0, Math.min(1, state.throttle / 100));
+                var spin = throttleNorm * PROPELLER_RPM_SCALE * deltaTime * Math.PI * 2;
+                for (var i = 0; i < propellerMeshes.length; i++) {
+                    propellerMeshes[i].rotation.x += spin;
+                }
+                for (var j = 0; j < propellerMeshesZ.length; j++) {
+                    propellerMeshesZ[j].rotation.z += spin;
+                }
+                if (isAttachedCamera() && modelWrapper) {
+                    updateAttachedCamera(now);
+                    _attachedImageryRefreshFrame++;
+                    if (_attachedImageryRefreshFrame % 30 === 0) _scheduleImageryDisplayRefresh();
+                }
+                renderer.render(scene, camera);
+            }
+
+            window.resize = resize;
+            window.onLive3dBecameVisible = function () {
+                resize();
+                if (typeof _refreshImageryDisplay === 'function') _refreshImageryDisplay();
+            };
+
+            window.addEventListener('resize', resize);
+            resize();
+            tryNext(0);
+            animate();
+
+            var resizePoll = setInterval(function () {
+                resize();
+                if (container.clientWidth > 0 && container.clientHeight > 0) clearInterval(resizePoll);
+            }, 200);
+            setTimeout(function () { clearInterval(resizePoll); }, 3000);
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,177 @@
+{
+  "common_parameters": {
+    "GPS_TYPE": {
+      "displayName": "GPS类型",
+      "description": "GPS类型"
+    },
+    "GPS_TYPE2": {
+      "displayName": "第二个GPS类型",
+      "description": "第二个GPS的类型"
+    },
+    "RC1_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    },
+    "RC2_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    },
+    "RC3_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    },
+    "RC4_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    },
+    "RC5_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    },
+    "RC6_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    },
+    "RC7_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    },
+    "RC8_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    },
+    "RC9_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    },
+    "RC10_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    },
+    "RC11_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    },
+    "RC12_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    },
+    "RC13_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    },
+    "RC14_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    },
+    "RC15_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    },
+    "RC16_OPTION": {
+      "displayName": "遥控输入选项",
+      "description": "分配给此遥控通道的功能"
+    }
+  },
+  "terms": {
+    "GPS": "GPS",
+    "IMU": "IMU",
+    "PID": "PID",
+    "RC": "遥控",
+    "PWM": "PWM",
+    "SBAS": "SBAS",
+    "RTK": "RTK",
+    "MAVLink": "MAVLink",
+    "Throttle": "油门",
+    "Acceleration": "加速度",
+    "Controller": "控制器",
+    "Gain": "增益",
+    "Filter": "滤波器",
+    "Roll": "横滚",
+    "Pitch": "俯仰",
+    "Yaw": "偏航",
+    "Acro": "特技",
+    "Stabilize": "稳定",
+    "Auto": "自动",
+    "Manual": "手动",
+    "Altitude": "高度",
+    "Velocity": "速度",
+    "Position": "位置",
+    "Attitude": "姿态",
+    "Compass": "罗盘",
+    "Barometer": "气压计",
+    "Gyroscope": "陀螺仪",
+    "Accelerometer": "加速度计",
+    "Magnetometer": "磁力计",
+    "Servo": "舵机",
+    "Motor": "电机",
+    "Battery": "电池",
+    "Voltage": "电压",
+    "Current": "电流",
+    "Capacity": "容量",
+    "Range": "范围",
+    "Minimum": "最小值",
+    "Maximum": "最大值",
+    "Default": "默认值",
+    "Increment": "增量",
+    "Units": "单位",
+    "Description": "描述",
+    "DisplayName": "显示名称",
+    "Enabled": "启用",
+    "Disabled": "禁用",
+    "Standard": "标准",
+    "Advanced": "高级",
+    "User": "用户",
+    "Group": "分组",
+    "Path": "路径",
+    "RebootRequired": "需要重启"
+  },
+  "units": {
+    "Hz": "Hz",
+    "m": "米",
+    "m/s": "米/秒",
+    "deg": "度",
+    "deg/s": "度/秒",
+    "rad": "弧度",
+    "rad/s": "弧度/秒",
+    "V": "伏特",
+    "A": "安培",
+    "mA": "毫安",
+    "mAh": "毫安时",
+    "W": "瓦特",
+    "Percent": "百分比",
+    "Percent*10": "百分比*10",
+    "octal": "八进制",
+    "Hz": "赫兹",
+    "ms": "毫秒",
+    "s": "秒",
+    "min": "分钟",
+    "h": "小时"
+  },
+  "phrases": {
+    "Compensates for": "补偿",
+    "Corrects": "校正",
+    "Converts": "转换",
+    "Sets": "设置",
+    "Controls": "控制",
+    "Enables": "启用",
+    "Disables": "禁用",
+    "Applies": "应用",
+    "Reduces": "减少",
+    "Increases": "增加",
+    "Higher values": "较高的值",
+    "Lower values": "较低的值",
+    "Short-term": "短期",
+    "Long-term": "长期",
+    "Desired": "期望的",
+    "Actual": "实际的",
+    "Maximum": "最大",
+    "Minimum": "最小",
+    "Default": "默认",
+    "If set to": "如果设置为",
+    "Otherwise": "否则",
+    "Note that": "注意",
+    "See the wiki": "请参阅wiki",
+    "for details": "详细信息"
+  }
+}

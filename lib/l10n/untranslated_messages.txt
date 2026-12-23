@@ -1,0 +1,9 @@
+{
+  "zh": [
+    "statusTextL10nGenTestKey"
+  ],
+
+  "zh_TW": [
+    "statusTextL10nGenTestKey"
+  ]
+}

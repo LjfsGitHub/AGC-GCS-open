@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 全量 USB 设备清单（文档/参考）。系统插入弹窗仅使用 uvc_usb_attach_filter.xml，避免误报。 -->
+<resources>
+    <!-- ========== UVC 视频采集（HDMI 采集卡 / AV TO USB 等） ========== -->
+    <usb-device class="14" />
+    <usb-device vendor-id="534D" /> <!-- MACROSILICON -->
+    <usb-device vendor-id="EB1A" /> <!-- EMPIA -->
+    <usb-device vendor-id="1B3F" /> <!-- Genesys Logic -->
+    <usb-device vendor-id="0AC8" /> <!-- Z-Star -->
+    <usb-device vendor-id="045E" /> <!-- Microsoft LifeCam 等 -->
+
+    <!-- ========== USB DFU（飞控固件升级 / STM32 DFU 模式，class=0xFE） ========== -->
+    <usb-device class="254" />
+
+    <!-- ========== CDC/ACM 飞控/数传（Pixhawk、STM32 虚拟串口等） ========== -->
+    <usb-device class="2" subclass="2" />
+
+    <!-- ========== OpenIPC USB WiFi 网卡 ========== -->
+    <!-- Realtek 全系列（RTL8812AU/BU 等） -->
+    <usb-device vendor-id="0BDA" />
+    <usb-device product-id="8812" vendor-id="0BDA" />
+    <usb-device product-id="A812" vendor-id="0BDA" />
+    <usb-device product-id="881A" vendor-id="0BDA" />
+    <usb-device product-id="881B" vendor-id="0BDA" />
+    <usb-device product-id="881C" vendor-id="0BDA" />
+    <usb-device product-id="8153" vendor-id="0BDA" /> <!-- RTL8153 有线网卡 -->
+
+    <!-- TP-Link Archer T4U 系列 -->
+    <usb-device vendor-id="2357" />
+    <usb-device product-id="0101" vendor-id="2357" />
+    <usb-device product-id="0103" vendor-id="2357" />
+    <usb-device product-id="010D" vendor-id="2357" />
+    <usb-device product-id="010E" vendor-id="2357" />
+    <usb-device product-id="0104" vendor-id="2357" />
+    <usb-device product-id="010F" vendor-id="2357" />
+
+    <!-- 其他 OpenIPC 常见 WiFi VID -->
+    <usb-device vendor-id="148F" /> <!-- Ralink -->
+    <usb-device vendor-id="07AA" /> <!-- Corega -->
+    <usb-device vendor-id="0FE6" /> <!-- JCG -->
+    <usb-device vendor-id="0B95" /> <!-- ASIX -->
+    <usb-device vendor-id="0DF6" /> <!-- Sitecom -->
+    <usb-device vendor-id="04E8" /> <!-- Samsung -->
+
+    <!-- ASUS AC 系列 -->
+    <usb-device product-id="17D2" vendor-id="0B05" />
+
+    <!-- 其他 WiFi 厂商 -->
+    <usb-device product-id="003F" vendor-id="13B1" />
+    <usb-device product-id="0012" vendor-id="2604" /> <!-- Tenda U12 -->
+    <usb-device product-id="331F" vendor-id="2001" /> <!-- D-Link -->
+    <usb-device product-id="331B" vendor-id="2001" />
+    <usb-device product-id="1105" vendor-id="050D" />
+    <usb-device product-id="90A1" vendor-id="0846" />
+    <usb-device product-id="0100" vendor-id="1740" />
+    <usb-device product-id="8057" vendor-id="20F4" />
+    <usb-device product-id="B822" vendor-id="7392" />
+    <usb-device product-id="0408" vendor-id="0409" /> <!-- NEC AtermWL900U -->
+    <usb-device product-id="3426" vendor-id="0586" /> <!-- ZyXel 6605 -->
+
+    <!-- ========== USB 串口（飞控 / 数传 / ELRS） ========== -->
+    <!-- FTDI -->
+    <usb-device vendor-id="1027" />
+    <usb-device vendor-id="1027" product-id="24577" />
+    <usb-device vendor-id="1027" product-id="24592" />
+    <usb-device vendor-id="1027" product-id="24593" />
+    <usb-device vendor-id="1027" product-id="24596" />
+    <usb-device vendor-id="1027" product-id="24597" />
+
+    <!-- Silabs CP210x -->
+    <usb-device vendor-id="4292" />
+    <usb-device vendor-id="4292" product-id="60000" />
+    <usb-device vendor-id="4292" product-id="60016" />
+    <usb-device vendor-id="4292" product-id="60017" />
+
+    <!-- Prolific PL2303 -->
+    <usb-device vendor-id="1659" />
+    <usb-device vendor-id="1659" product-id="8963" />
+    <usb-device vendor-id="1659" product-id="9123" />
+    <usb-device vendor-id="1659" product-id="9139" />
+    <usb-device vendor-id="1659" product-id="9155" />
+    <usb-device vendor-id="1659" product-id="9171" />
+    <usb-device vendor-id="1659" product-id="9187" />
+    <usb-device vendor-id="1659" product-id="9203" />
+
+    <!-- Qinheng CH34x / CH347（含 ELRS CRSF） -->
+    <usb-device vendor-id="6790" />
+    <usb-device vendor-id="6790" product-id="21795" />
+    <usb-device vendor-id="6790" product-id="29987" />
+    <usb-device vendor-id="6790" product-id="21972" />
+    <usb-device vendor-id="6790" product-id="21982" />
+
+    <!-- STM32 / Pixhawk CDC -->
+    <usb-device vendor-id="1155" />
+    <usb-device vendor-id="1155" product-id="22336" />
+
+    <!-- CDC 驱动常见 VID -->
+    <usb-device vendor-id="9025" />                   <!-- Arduino 0x2341 -->
+    <usb-device vendor-id="5824" product-id="1155" /> <!-- Teensyduino -->
+    <usb-device vendor-id="1003" product-id="8260" /> <!-- Atmel Lufa -->
+    <usb-device vendor-id="7855" product-id="4"    /> <!-- Leaflabs Maple -->
+    <usb-device vendor-id="3368" product-id="516"  /> <!-- ARM mbed -->
+    <usb-device vendor-id="11914" product-id="5"   /> <!-- Raspberry Pi Pico -->
+    <usb-device vendor-id="11914" product-id="10"  />
+</resources>

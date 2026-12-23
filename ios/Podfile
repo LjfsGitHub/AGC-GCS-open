@@ -1,0 +1,181 @@
+# Uncomment this line to define a global platform for your project
+platform :ios, '15.0'
+
+# CocoaPods analytics sends network stats synchronously affecting flutter build latency.
+ENV['COCOAPODS_DISABLE_STATS'] = 'true'
+
+project 'Runner', {
+  'Debug' => :debug,
+  'Profile' => :release,
+  'Release' => :release,
+}
+
+def flutter_root
+  generated_xcode_build_settings_path = File.expand_path(File.join('..', 'Flutter', 'Generated.xcconfig'), __FILE__)
+  unless File.exist?(generated_xcode_build_settings_path)
+    raise "#{generated_xcode_build_settings_path} must exist. If you're running pod install manually, make sure flutter pub get is executed first"
+  end
+
+  File.foreach(generated_xcode_build_settings_path) do |line|
+    matches = line.match(/FLUTTER_ROOT\=(.*)/)
+    return matches[1].strip if matches
+  end
+  raise "FLUTTER_ROOT not found in #{generated_xcode_build_settings_path}. Try deleting Generated.xcconfig, then run flutter pub get"
+end
+
+require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
+
+flutter_ios_podfile_setup
+
+target 'Runner' do
+  # 勿使用 linkage => :static：speech_to_text 依赖的 CwlCatchException 在静态链接下
+  # 常导致 [CP] Embed Pods Frameworks 里 rsync 找不到 UninstalledProducts/.../CwlCatchException.framework
+  use_frameworks!
+  use_modular_headers!
+
+  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    flutter_additional_ios_build_settings(target)
+    target.build_configurations.each do |config|
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      # 便于 Archive 含各 Pod 的 dSYM，减轻 App Store Connect「缺少 objective_c.framework dSYM」等提示
+      if config.name != 'Debug'
+        config.build_settings['DEBUG_INFORMATION_FORMAT'] = 'dwarf-with-dsym'
+      end
+    end
+  end
+
+  # CocoaPods 1.8.x 会把 vendored xcframework 写成 -framework "Mpv.xcframework"，链接器找不到。
+  media_kit_xcconfig = File.join(
+    installer.sandbox.root,
+    'Target Support Files',
+    'media_kit_libs_ios_video',
+    'media_kit_libs_ios_video.xcconfig'
+  )
+  if File.exist?(media_kit_xcconfig)
+    contents = File.read(media_kit_xcconfig)
+    fixed = contents.gsub('.xcframework"', '"')
+    if fixed != contents
+      File.write(media_kit_xcconfig, fixed)
+      puts '[Podfile] Fixed media_kit_libs_ios_video OTHER_LDFLAGS (.xcframework suffix)'
+    end
+  end
+
+  # CocoaPods 1.8.x 不会为 xcframework 切片配置 FRAMEWORK_SEARCH_PATHS，需手动补上 ios-arm64 等路径。
+  frameworks_dir = File.expand_path(
+    File.join(installer.sandbox.root, '..', '.symlinks', 'plugins', 'media_kit_libs_ios_video', 'ios', 'Frameworks')
+  )
+  if File.directory?(frameworks_dir)
+    device_paths = []
+    sim_paths = []
+    Dir.glob(File.join(frameworks_dir, '*.xcframework')).sort.each do |xf|
+      dev = File.join(xf, 'ios-arm64')
+      sim = File.join(xf, 'ios-arm64_x86_64-simulator')
+      device_paths << dev if File.directory?(dev)
+      sim_paths << sim if File.directory?(sim)
+    end
+    if device_paths.any?
+      device_quoted = device_paths.map { |p| "\"#{p}\"" }.join(' ')
+      sim_quoted = sim_paths.map { |p| "\"#{p}\"" }.join(' ')
+      extra_device = "FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*] = $(inherited) #{device_quoted}\n"
+      extra_sim = "FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*] = $(inherited) #{sim_quoted}\n"
+
+      ['debug', 'release', 'profile'].each do |cfg|
+        runner_xcconfig = File.join(
+          installer.sandbox.root, 'Target Support Files', 'Pods-Runner', "Pods-Runner.#{cfg}.xcconfig"
+        )
+        next unless File.exist?(runner_xcconfig)
+        contents = File.read(runner_xcconfig)
+        unless contents.include?('media_kit_libs_ios_video/ios/Frameworks/Ass.xcframework/ios-arm64')
+          File.write(runner_xcconfig, contents + "\n" + extra_device + extra_sim)
+        end
+      end
+
+      if File.exist?(media_kit_xcconfig)
+        contents = File.read(media_kit_xcconfig)
+        unless contents.include?('FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]')
+          File.write(media_kit_xcconfig, contents + "\n" + extra_device + extra_sim)
+        end
+      end
+
+      puts '[Podfile] Added media_kit xcframework slice FRAMEWORK_SEARCH_PATHS'
+    end
+  end
+
+  # CocoaPods 的 install_framework 里「${BUILT_PRODUCTS_DIR}/$(basename $1)」会把
+  # .../CwlCatchException/CwlCatchException.framework 错解析成 .../iphoneos/CwlCatchException.framework，
+  # 触发 rsync (l)stat。必须去掉 basename 分支；并用正则替换以便每次 pod install 后都能打上补丁。
+  frameworks_sh = File.join(installer.sandbox.root, 'Target Support Files', 'Pods-Runner', 'Pods-Runner-frameworks.sh')
+  if File.exist?(frameworks_sh)
+    contents = File.read(frameworks_sh)
+    patched_install = <<~'SH'
+# Copies and strips a vendored framework
+install_framework()
+{
+  local source=""
+  if [ -r "$1" ]; then
+    source="$1"
+  elif [ -r "${BUILT_PRODUCTS_DIR}/$1" ]; then
+    source="${BUILT_PRODUCTS_DIR}/$1"
+  fi
+  if [ -z "${source:-}" ]; then
+    echo "warning: [CP] Framework not found, skipping embed: $1"
+    return 0
+  fi
+
+  local destination="${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}"
+
+  if [ -L "${source}" ]; then
+    echo "Symlinked..."
+    _ltgt="$(readlink "${source}")"
+    case "$_ltgt" in
+      /*) source="$_ltgt" ;;
+      *) source="$(dirname "${source}")/$_ltgt" ;;
+    esac
+  fi
+
+  # Use filter instead of exclude so missing patterns don't throw errors.
+SH
+    # 从「# Copies...」到第一条 rsync 调用之前整段替换（覆盖 CocoaPods 原版或旧版补丁）
+    new_contents = contents.sub(
+      %r{^# Copies and strips a vendored framework\ninstall_framework\(\)\s*\{[\s\S]*?(?=\n  echo "rsync --delete -av)}m,
+      patched_install.chomp
+    )
+    if new_contents != contents
+      File.write(frameworks_sh, new_contents)
+      puts '[Podfile] Patched Pods-Runner-frameworks.sh: install_framework (no basename branch, symlink fix)'
+    else
+      puts '[Podfile] WARN: Pods-Runner-frameworks.sh install_framework patch pattern did not match; CocoaPods format may have changed'
+    end
+  end
+end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
